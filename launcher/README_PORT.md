@@ -289,6 +289,18 @@ The launcher patches only the supported, unmodified `id5.elf`. Restore that
 file from your own dump, then click **BUILD PORT** again. Do not copy an
 `id5.elf` from another game version; the launcher will not start it.
 
+### Black strips / graphic artifacts everywhere
+
+On hybrid laptops with both an integrated (Intel) and a dedicated (NVIDIA)
+GPU, the Linux Loader may render on the integrated GPU and show long black
+strips or other artifacts in every screen. The launcher automatically sets the
+Windows **high-performance GPU preference** for its loader on every start. If
+you installed the package to a new folder, start the launcher once so the
+preference for that folder is registered, then restart the game. You can also
+set it manually in **Windows Settings → System → Display → Display settings →
+Graphics settings**, adding `linuxloader\runtime\linuxloader.exe` with
+**High performance**.
+
 ### "UPDATE CHECK FAILED" / "NO UPDATE RELEASE"
 
 The **UPDATE** button needs internet access to GitHub Releases. Check the

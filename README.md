@@ -130,6 +130,10 @@ Secara garis besar alurnya seperti ini:
   patch timer.
 - Hanya `id5.elf` dari dump yang didukung yang boleh dipakai. File dari versi
   lain dapat membuat patch gagal atau game tidak dapat berjalan.
+- Pada laptop dengan dua GPU (Intel + NVIDIA), loader harus berjalan di GPU
+  diskrit. Launcher mendaftarkan preferensi GPU otomatis setiap kali dibuka;
+  jika artefak hitam masih muncul, jalankan launcher sekali setelah memindahkan
+  paket ke folder baru, lalu restart game.
 
 ### Struktur repository
 
@@ -299,6 +303,10 @@ Files from other game versions must not be mixed into this port.
   Linux Loader; it is not needed for play, saves, or the timer patch.
 - Only `id5.elf` from the supported dump may be used. Files from other
   versions can make patching fail or prevent the game from running.
+- On hybrid Intel/NVIDIA laptops the loader must run on the discrete GPU. The
+  launcher registers this preference automatically at startup; if black
+  strips remain, open the launcher once after moving the package to a new
+  folder, then restart the game.
 
 ### Repository layout
 

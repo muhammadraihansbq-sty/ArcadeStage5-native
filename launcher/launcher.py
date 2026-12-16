@@ -19,6 +19,10 @@ import urllib.parse
 import urllib.request
 import webbrowser
 import tkinter.font as tkfont
+try:
+    import winreg
+except ImportError:  # non-Windows dev/analysis runs
+    winreg = None
 from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox
@@ -254,6 +258,39 @@ def _resolve_linuxloader_dir():
 LINUXLOADER_DIR = _resolve_linuxloader_dir()
 LINUXLOADER_PATH = LINUXLOADER_DIR / "runtime" / "linuxloader.exe"
 LINUXLOADER_INI = LINUXLOADER_DIR / "linuxloader.ini"
+
+
+def ensure_gpu_preference():
+    """Ask Windows to run the launcher/loader on the high-performance GPU.
+
+    On hybrid (Intel + NVIDIA) laptops the loader otherwise falls back to the
+    integrated GPU, which produces black strips/artifacts in ID5. This is a
+    per-user setting, so it needs no administrator rights.
+    """
+    if os.name != "nt" or winreg is None:
+        return
+    paths = (
+        LINUXLOADER_PATH,
+        APP_DIR / "AS5Launcher.exe",
+        Path(sys.executable),
+    )
+    try:
+        with winreg.CreateKeyEx(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\DirectX\UserGpuPreferences",
+                0, winreg.KEY_WRITE) as key:
+            for path in paths:
+                try:
+                    resolved = str(Path(path).resolve())
+                    if Path(resolved).exists():
+                        winreg.SetValueEx(
+                            key, resolved, 0, winreg.REG_SZ,
+                            "GpuPreference=2;")
+                except OSError:
+                    continue
+    except OSError:
+        pass
+
 
 SUPPORTED_SHA256 = {
     "id5.elf": ["5BEF53F3B9FD38E3B27D450866468301626515B17D01C77E3C720A42F33CB6AD"],
@@ -2722,6 +2759,7 @@ class App(tk.Tk):
             self.tk.call("tk", "scaling", 96.0 / 72.0)
         except tk.TclError:
             pass
+        ensure_gpu_preference()
         self.cfg = load_config()
         detected_source = detect_source_dir(self.cfg.get("source_dir", ""))
         detected_port = detect_port_dir(self.cfg.get("game_dir", ""))
