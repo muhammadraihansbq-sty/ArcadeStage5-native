@@ -1,0 +1,13 @@
+[package]
+name = "loader"
+version = "0.1.0"
+edition = "2021"
+description = "Shim: menerjemahkan panggilan AS5Launcher (loader.exe --game/--work/--keys) menjadi linuxloader.exe"
+
+[[bin]]
+name = "loader"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+strip = true

@@ -1,0 +1,150 @@
+diff --git a/src/loader/graphics/sdlCalls.c b/src/loader/graphics/sdlCalls.c
+index b9b7e62..4cccb9c 100644
+--- a/src/loader/graphics/sdlCalls.c
++++ b/src/loader/graphics/sdlCalls.c
+@@ -493,6 +493,7 @@ void pollEvents()
+         if (gGrp == GROUP_HOD4 || gGrp == GROUP_HOD4_TEST)
+             updateGunShake();
+         updateCombinedAxes();
++        updateMenuBackMacro();
+         processChangedActions();
+     }
+ }
+diff --git a/src/loader/input/controlIniGen.c b/src/loader/input/controlIniGen.c
+index 626ae86..353b341 100644
+--- a/src/loader/input/controlIniGen.c
++++ b/src/loader/input/controlIniGen.c
+@@ -23,6 +23,8 @@ const ControlBinding gDefaultCommonBindings[] = {
+     {INPUT_TYPE_KEY, 0, SDL_SCANCODE_S, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Service, -1, 0},
+     {INPUT_TYPE_JOY_BUTTON, 0, 10, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Service, -1, 0},
+     {INPUT_TYPE_GAMEPAD_BUTTON, 0, SDL_GAMEPAD_BUTTON_BACK, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_Service, -1, 0},
++    // MenuBack: hold to repeatedly tap brake/back in menus (see updateMenuBackMacro).
++    {INPUT_TYPE_KEY, 0, SDL_SCANCODE_B, AXIS_MODE_DIGITAL, 0, false, PLAYER_1, LA_MenuBack, -1, 0},
+ };
+ 
+ const size_t gDefaultCommonBindingsSize = sizeof(gDefaultCommonBindings) / sizeof(gDefaultCommonBindings[0]);
+diff --git a/src/loader/input/sdlInput.c b/src/loader/input/sdlInput.c
+index 35bb82f..3ee9875 100644
+--- a/src/loader/input/sdlInput.c
++++ b/src/loader/input/sdlInput.c
+@@ -171,7 +171,8 @@ const struct
+                       {"ButtonKan", LA_Kan},
+                       {"ButtonAgari", LA_Agari},
+                       {"ButtonCancel", LA_Cancel},
+-                      {"ExitGame", LA_ExitGame}};
++                      {"ExitGame", LA_ExitGame},
++                      {"MenuBack", LA_MenuBack}};
+ 
+ const int NUM_ACTION_NAMES = sizeof(gActionNameMap) / sizeof(gActionNameMap[0]);
+ 
+@@ -2190,6 +2191,76 @@ void updateCombinedAxes()
+     }
+ }
+ 
++// --- MenuBack macro -------------------------------------------------------
++// Holding the bound MenuBack key repeatedly taps the player's brake
++// (LA_Brake_Digital), which driving games treat as "back/cancel" in menus
++// (e.g. ID5 car/opponent selection back to the garage menu). The ON/OFF
++// cycle gives the game time to change screens between taps; releasing the
++// key stops the macro and releases the brake immediately.
++#define MENUBACK_ON_MS 180
++#define MENUBACK_OFF_MS 220
++
++typedef struct
++{
++    bool running;
++    bool phaseOn;
++    Uint64 phaseEndTick;
++} MenuBackMacro;
++
++static MenuBackMacro gMenuBackMacros[MAX_ENTITIES];
++
++/**
++ * @brief Advances the MenuBack brake-tap macro for every player.
++ * Called once per frame, before processChangedActions().
++ */
++void updateMenuBackMacro()
++{
++    Uint64 now = SDL_GetTicks();
++    for (int p = PLAYER_1; p <= MAX_PLAYERS; p++)
++    {
++        MenuBackMacro *macro = &gMenuBackMacros[p];
++        ActionState *brake = &gActionStates[p][LA_Brake_Digital];
++        bool held = gActionStates[p][LA_MenuBack].isActive;
++
++        if (held)
++        {
++            if (!macro->running)
++            {
++                macro->running = true;
++                macro->phaseOn = true;
++                macro->phaseEndTick = now + MENUBACK_ON_MS;
++                if (!brake->isActive)
++                {
++                    brake->isActive = true;
++                    brake->analogValue = 1.0f;
++                    addActionToDirtyList((JVSPlayer)p, LA_Brake_Digital);
++                }
++            }
++            else if (now >= macro->phaseEndTick)
++            {
++                macro->phaseOn = !macro->phaseOn;
++                macro->phaseEndTick = now + (macro->phaseOn ? MENUBACK_ON_MS : MENUBACK_OFF_MS);
++                if (brake->isActive != macro->phaseOn)
++                {
++                    brake->isActive = macro->phaseOn;
++                    brake->analogValue = macro->phaseOn ? 1.0f : 0.0f;
++                    addActionToDirtyList((JVSPlayer)p, LA_Brake_Digital);
++                }
++            }
++        }
++        else if (macro->running)
++        {
++            macro->running = false;
++            if (brake->isActive)
++            {
++                brake->isActive = false;
++                brake->analogValue = 0.0f;
++                addActionToDirtyList((JVSPlayer)p, LA_Brake_Digital);
++            }
++        }
++    }
++}
++
+ /**
+  * @brief Processes all actions that have changed state since the last frame.
+  * It iterates through the "dirty list", reads the current state of each action,
+@@ -2209,6 +2280,13 @@ void processChangedActions()
+             continue;
+         }
+ 
++        // MenuBack is a macro handled by updateMenuBackMacro(); it has no
++        // direct JVS mapping and must never reach the switch/analogue calls.
++        if (actionId == LA_MenuBack)
++        {
++            continue;
++        }
++
+         JVSActionMapping *map = &gJvsMap[player][actionId];
+         ActionState *state = &gActionStates[player][actionId];
+         switch (map->call_type)
+diff --git a/src/loader/input/sdlInput.h b/src/loader/input/sdlInput.h
+index ed24532..3a4232a 100644
+--- a/src/loader/input/sdlInput.h
++++ b/src/loader/input/sdlInput.h
+@@ -96,6 +96,7 @@ typedef enum
+     LA_Agari,
+     LA_Cancel,
+     LA_ExitGame,
++    LA_MenuBack,
+     NUM_LOGICAL_ACTIONS
+ } LogicalAction;
+ 
+@@ -237,6 +238,7 @@ void remapPerGame();
+ void initActionProperties();
+ void updateGunShake();
+ void updateCombinedAxes();
++void updateMenuBackMacro();
+ void detectCombinedAxes();
+ void getLogicalActionString(const ControlBinding *binding, char *out_str, size_t str_size, const char *name);
+ bool needsPlayer(LogicalAction action, const char *name);

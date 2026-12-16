@@ -1,0 +1,239 @@
+﻿=== Application Error / WER (last 2h) ===
+
+
+TimeCreated  : 12/2/2026 8:26:01 AM
+Id           : 1001
+ProviderName : Windows Error Reporting
+Message      : Fault bucket 1217301862589804840, type 5
+               Event Name: BEX
+               Response: Not available
+               Cab Id: 0
+               
+               Problem signature:
+               P1: linuxloader.exe
+               P2: 0.0.0.0
+               P3: 6af4c30d
+               P4: KERNELBASE.dll
+               P5: 10.0.26100.9278
+               P6: 37fb8334
+               P7: 0016aa54
+               P8: c0000409
+               P9: 00000015
+               P10: 
+               
+               Attached files:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a2fdc10c-4eef-4bb7-8f09-ff0c8bc09d3a.tmp.mdmp
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a4f38e33-de7c-43f4-a23f-5c371c25be5c.tmp.WERInternalMe
+               tadata.xml
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_OneTra
+               ce_User_Logger_20261113_1_EC_0_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.c1a062d1-d931-4637-8d37-f7bbc2ff7a7c.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_WPR 
+               System Collector_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a31df349-af53-4249-b36c-b8e07848a7d9.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.2c26a658-1050-4b7f-a479-c4c883e936f0.tmp.csv
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.1ee6310d-2833-4863-b3f6-07bb053298a1.tmp.txt
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.48515a6c-2d0b-46fe-8f3a-d0189d9276a8.tmp.xml
+               \\?\C:\Users\admin\AppData\Local\Temp\WER.65ae40c7-e9e1-4bbf-9328-6873e9279094.tmp.appcompat.txt
+               
+               These files may be available here:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppCrash_linuxloader.exe_784416de89c797f0c074d698
+               29daf8c4e981f7b_cff42638_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0
+               
+               Analysis symbol: 
+               Rechecking for solution: 0
+               Report Id: 508c3acd-fd8e-4e5a-98ba-b18edd899309
+               Report Status: 268435456
+               Hashed bucket: ae3d8f09371eba5f50e4b99830163128
+               Cab Guid: 0
+
+TimeCreated  : 12/2/2026 8:25:47 AM
+Id           : 1001
+ProviderName : Windows Error Reporting
+Message      : Fault bucket , type 0
+               Event Name: BEX
+               Response: Not available
+               Cab Id: 0
+               
+               Problem signature:
+               P1: linuxloader.exe
+               P2: 0.0.0.0
+               P3: 6af4c30d
+               P4: KERNELBASE.dll
+               P5: 10.0.26100.9278
+               P6: 37fb8334
+               P7: 0016aa54
+               P8: c0000409
+               P9: 00000015
+               P10: 
+               
+               Attached files:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a2fdc10c-4eef-4bb7-8f09-ff0c8bc09d3a.tmp.mdmp
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a4f38e33-de7c-43f4-a23f-5c371c25be5c.tmp.WERInternalMe
+               tadata.xml
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_OneTra
+               ce_User_Logger_20261113_1_EC_0_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.c1a062d1-d931-4637-8d37-f7bbc2ff7a7c.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_WPR 
+               System Collector_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a31df349-af53-4249-b36c-b8e07848a7d9.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.2c26a658-1050-4b7f-a479-c4c883e936f0.tmp.csv
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.1ee6310d-2833-4863-b3f6-07bb053298a1.tmp.txt
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.48515a6c-2d0b-46fe-8f3a-d0189d9276a8.tmp.xml
+               \\?\C:\Users\admin\AppData\Local\Temp\WER.65ae40c7-e9e1-4bbf-9328-6873e9279094.tmp.appcompat.txt
+               
+               These files may be available here:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0
+               
+               Analysis symbol: 
+               Rechecking for solution: 0
+               Report Id: 508c3acd-fd8e-4e5a-98ba-b18edd899309
+               Report Status: 4
+               Hashed bucket: 
+               Cab Guid: 0
+
+TimeCreated  : 12/2/2026 8:25:33 AM
+Id           : 1000
+ProviderName : Application Error
+Message      : Faulting application name: linuxloader.exe, version: 0.0.0.0, time stamp: 0x6af4c30d
+               Faulting module name: KERNELBASE.dll, version: 10.0.26100.9278, time stamp: 0x37fb8334
+               Exception code: 0xc0000409
+               Fault offset: 0x0016aa54
+               Faulting process id: 0x5180
+               Faulting application start time: 0x1DD81FBFABEA56A
+               Faulting application path: F:\InitialD5-Port\linuxloader\runtime\linuxloader.exe
+               Faulting module path: C:\WINDOWS\System32\KERNELBASE.dll
+               Report Id: 508c3acd-fd8e-4e5a-98ba-b18edd899309
+               Faulting package full name: 
+               Faulting package-relative application ID: 
+
+
+
+=== Any event mentioning linuxloader / id5 (last 2h) ===
+
+
+TimeCreated  : 12/2/2026 8:26:01 AM
+Id           : 1001
+ProviderName : Windows Error Reporting
+Message      : Fault bucket 1217301862589804840, type 5
+               Event Name: BEX
+               Response: Not available
+               Cab Id: 0
+               
+               Problem signature:
+               P1: linuxloader.exe
+               P2: 0.0.0.0
+               P3: 6af4c30d
+               P4: KERNELBASE.dll
+               P5: 10.0.26100.9278
+               P6: 37fb8334
+               P7: 0016aa54
+               P8: c0000409
+               P9: 00000015
+               P10: 
+               
+               Attached files:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a2fdc10c-4eef-4bb7-8f09-ff0c8bc09d3a.tmp.mdmp
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a4f38e33-de7c-43f4-a23f-5c371c25be5c.tmp.WERInternalMe
+               tadata.xml
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_OneTra
+               ce_User_Logger_20261113_1_EC_0_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.c1a062d1-d931-4637-8d37-f7bbc2ff7a7c.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_WPR 
+               System Collector_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a31df349-af53-4249-b36c-b8e07848a7d9.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.2c26a658-1050-4b7f-a479-c4c883e936f0.tmp.csv
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.1ee6310d-2833-4863-b3f6-07bb053298a1.tmp.txt
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.48515a6c-2d0b-46fe-8f3a-d0189d9276a8.tmp.xml
+               \\?\C:\Users\admin\AppData\Local\Temp\WER.65ae40c7-e9e1-4bbf-9328-6873e9279094.tmp.appcompat.txt
+               
+               These files may be available here:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppCrash_linuxloader.exe_784416de89c797f0c074d698
+               29daf8c4e981f7b_cff42638_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0
+               
+               Analysis symbol: 
+               Rechecking for solution: 0
+               Report Id: 508c3acd-fd8e-4e5a-98ba-b18edd899309
+               Report Status: 268435456
+               Hashed bucket: ae3d8f09371eba5f50e4b99830163128
+               Cab Guid: 0
+
+TimeCreated  : 12/2/2026 8:25:47 AM
+Id           : 1001
+ProviderName : Windows Error Reporting
+Message      : Fault bucket , type 0
+               Event Name: BEX
+               Response: Not available
+               Cab Id: 0
+               
+               Problem signature:
+               P1: linuxloader.exe
+               P2: 0.0.0.0
+               P3: 6af4c30d
+               P4: KERNELBASE.dll
+               P5: 10.0.26100.9278
+               P6: 37fb8334
+               P7: 0016aa54
+               P8: c0000409
+               P9: 00000015
+               P10: 
+               
+               Attached files:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a2fdc10c-4eef-4bb7-8f09-ff0c8bc09d3a.tmp.mdmp
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a4f38e33-de7c-43f4-a23f-5c371c25be5c.tmp.WERInternalMe
+               tadata.xml
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_OneTra
+               ce_User_Logger_20261113_1_EC_0_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.c1a062d1-d931-4637-8d37-f7bbc2ff7a7c.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0\WPR_initiated_DiagTrackMiniLogger_WPR 
+               System Collector_inject.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.a31df349-af53-4249-b36c-b8e07848a7d9.tmp.etl
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.2c26a658-1050-4b7f-a479-c4c883e936f0.tmp.csv
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.1ee6310d-2833-4863-b3f6-07bb053298a1.tmp.txt
+               \\?\C:\ProgramData\Microsoft\Windows\WER\Temp\WER.48515a6c-2d0b-46fe-8f3a-d0189d9276a8.tmp.xml
+               \\?\C:\Users\admin\AppData\Local\Temp\WER.65ae40c7-e9e1-4bbf-9328-6873e9279094.tmp.appcompat.txt
+               
+               These files may be available here:
+               \\?\C:\ProgramData\Microsoft\Windows\WER\ReportQueue\AppCrash_linuxloader.exe_784416de89c797f0c074d69829
+               daf8c4e981f7b_cff42638_cab_129c58bf-6e91-42ff-9a66-c8f6e2c5f3e0
+               
+               Analysis symbol: 
+               Rechecking for solution: 0
+               Report Id: 508c3acd-fd8e-4e5a-98ba-b18edd899309
+               Report Status: 4
+               Hashed bucket: 
+               Cab Guid: 0
+
+TimeCreated  : 12/2/2026 8:25:33 AM
+Id           : 1000
+ProviderName : Application Error
+Message      : Faulting application name: linuxloader.exe, version: 0.0.0.0, time stamp: 0x6af4c30d
+               Faulting module name: KERNELBASE.dll, version: 10.0.26100.9278, time stamp: 0x37fb8334
+               Exception code: 0xc0000409
+               Fault offset: 0x0016aa54
+               Faulting process id: 0x5180
+               Faulting application start time: 0x1DD81FBFABEA56A
+               Faulting application path: F:\InitialD5-Port\linuxloader\runtime\linuxloader.exe
+               Faulting module path: C:\WINDOWS\System32\KERNELBASE.dll
+               Report Id: 508c3acd-fd8e-4e5a-98ba-b18edd899309
+               Faulting package full name: 
+               Faulting package-relative application ID: 
+
+
+
+=== stab.err tail ===
+NVIDIA 621.14libams: Init - 0
+LocalHost IPAddr: c8cb3519[segaapi] init: FAudio backend, 2 ch @ 48000 Hz, 6 output buses, 4/4 FX slots ready (reverb loaded in 2)
+[segaapi] first SEGAAPI_SetGlobalEAXProperty call (EAX trace off - set SEGAAPI_EAX_LOG=1 for detail)
+SJO=09448c88,09448cd0 RNA=094130a0
+SJO=09448d60,09448da8 RNA=094130c8
+SJO=09448e38,09448e80 RNA=094130f0

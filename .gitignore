@@ -1,0 +1,60 @@
+# Original game data / local dumps — never commit.
+original/
+dump/
+launcher/dump/
+*.elf
+*.crd
+*.afs
+*.adx
+**/DISK*/
+**/data/
+sram.bin
+eeprom.bin
+save-backup/
+
+# Local work, captures, logs, and experiments.
+temp/
+tmp/
+work/
+launcher/work/
+.claude/
+ghidra_project/
+AS5 PC Launcher/
+*.log
+*.err
+*.png
+!launcher/icon.ico
+temp_output.txt
+
+# Build outputs and caches.
+**/target/
+**/__pycache__/
+*.pyc
+launcher/build/
+launcher/dist/
+launcher/installer/
+launcher/__pycache__/
+ll-src/
+tools/ilspy/.store/
+loader/output*.txt
+loader/final_output.txt
+
+# Release artifacts belong on the GitHub Release page, not in source history.
+release/
+*.zip
+*.7z
+*.bak
+*.orig
+*.part
+ll.zip
+
+# Bundled third-party runtime binaries are not part of the clean source tree.
+linuxloader/runtime/
+linuxloader/linuxloader-win32.zip
+
+# Local launcher state and tooling binaries.
+launcher/launcher_config.json
+launcher/launcher.py.bak
+launcher/loader.exe
+launcher/rustup-init.exe
+launcher/nasm.zip

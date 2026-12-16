@@ -1,0 +1,33 @@
+[package]
+name = "id5-loader"
+version = "0.1.0"
+edition = "2021"
+description = "Initial D 5 ELF Loader for Windows"
+
+[profile.release]
+lto = "off"
+opt-level = 3
+strip = false
+panic = "abort"
+codegen-units = 1
+
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[dependencies]
+goblin = { version = "0.7", features = ["std"] }
+anyhow = "1.0"
+log = "0.4"
+env_logger = "0.11"
+clap = { version = "4.5", features = ["derive"] }
+windows = "0.52"
+
+[build-dependencies]
+which = "5.0"
+
+[[bin]]
+name = "id5-loader"
+path = "src/main.rs"

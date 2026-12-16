@@ -1,0 +1,221 @@
+Reverse Engineering Report: id5.elf (Initial D 5 ELF Binary)
+================================================================
+
+Binary identity:
+- Format: ELF32 LSB, i386 (Emulation 386)
+- Type: ET_EXEC (Executable)
+- Entry point: 0x807bfb0
+- Interpreter: /lib/ld-linux.so.2
+- Total file size: 17,063,263 bytes (~17 MB)
+- SHA256: 5BEF53F3B9FD38E3B27D450866468301626515B17D01C77E3C720A42F33CB6AD
+
+Symbol analysis (via .symtab):
+- Total symbols: 62,396
+- Defined functions (STT_FUNC): 45,849
+- Undefined (external) symbols: many (from .dynsym)
+
+=== Shared Library Dependencies (DT_NEEDED) ===
+1. libpthread.so.0
+2. libGL.so.1
+3. libGLU.so.1
+4. libglut.so.3
+5. libXext.so.6
+6. libXmu.so.6
+7. libXi.so.6
+8. libssl.so.0.9.7
+9. libCg.so
+10. libCgGL.so
+11. libXxf86vm.so.1
+12. libsegaapi.so
+13. libgcc_s.so.1
+14. libc.so.6
+15. libX11.so.6
+16. libdl.so.2
+
+=== Subsystem Keyword Search Results (from 45,849 defined functions) ===
+
+JVS (120 functions):
+- _ZN14_sInterfaceJvs10checkTrgOnENS_11PORT_NUMBEREm
+- _ZN6cUiJVSD1Ev
+- amJvspReqReset
+- ... (120 total)
+
+PicoLib (49 functions):
+- PICopyBlock8
+- _ZN8sPicoLib14getchipcuscodeEv
+- PICCompareStringW
+- ... (49 total)
+
+Dongle (43 functions):
+- amDongleUpdate
+- amDongleBit_ResetStrobe
+- amOsinfoCheckDongleRental
+- amDongleReadEeprom
+- amDongleIsDevelop
+- amDongleReceiveEx
+- amDongleSetWorkaround
+- ... (43 total)
+
+Sega (26 functions):
+- _ZN11seqSegaLogo6onTickEPv
+- _ZN15cEndingSegaLogoC1Ev
+- _ZN11seqSegaLogo6onExitEPv
+- _ZN11seqSegaLogo17termRankingUpdateEv
+- _ZN11seqSegaLogo17initRankingUpdateEv
+- _ZN11seqSegaLogo19parentSignalHandlerEllPv
+- _ZN11seqSegaLogo6onDrawEPv
+- _ZN11seqSegaLogoC1Ev
+- ... (26 total)
+
+Card (747 functions - mostly constructors/destructors):
+- _GLOBAL__I__ZN17tInterfaceSupportI7cCardIFE9pInstanceE
+- _GLOBAL__D__ZN17tInterfaceSupportI7cCardIFE9pInstanceE
+- _GLOBAL__I__Z13findCardFilesP8cJobDesc
+- _Z16cardReissueCheckP8cJobDesc
+- _Z11cardReissueP8cJobDesc
+- move_card
+- cut_by_bottom_card_num
+- get_num_of_top_card_num
+- sfmpv_DiscardSec
+- _Z9cardCleanP8cJobDesc
+- ... (747 total)
+
+Network (124 functions):
+- NetworkInterfaceName
+- _ZN14seqInitNetwork19tickCheckRouterHopsEv
+- _ZN14seqInitNetwork20drawCheckMatchServerEv
+- _ZN18seqInitNetworkData8onUpdateEPv
+- _ZN14seqInitNetwork6onTickEPv
+- amOsinfoModifyNetworkPropertyNic
+- _ZN18seqInitNetworkDataC2Ev
+- _ZN18seqInitNetworkDataD1Ev
+- ... (124 total)
+
+Sound (72 functions):
+- _ZN19cDemoSoundLindberghC2Ev
+- _ZN13cDemoSoundAdx7executeEv
+- _ZN13cDemoSoundAdx9isPlayingEv
+- _ZN10cDemoSoundD1Ev
+- _ZN13cDemoSoundAdx4stopEv
+- _ZN11EngineSound13dispdebuginfoEv
+- _ZN11EngineSound6skid_lEiilf
+- ... (72 total)
+
+Input (84 functions):
+- _ZN14cAcroCardInputC1Ev
+- _ZN14cAcroCardInput7setNameEPc
+- _ZN14cAcroCardInput11startAvatorEv
+- _ZN14cAcroCardInput15startHomeSelectEv
+- amJvspAckRotaryInput
+- ADXT_GetInputSj
+- mwPlyGetInputSj
+- _ZN14cAcroCardInput12decideAvatorEv
+- ... (84 total)
+
+=== Section Layout ===
+- .interp: addr=0x8048134, size=0x13 (loader: /lib/ld-linux.so.2)
+- .hash: addr=0x8048168, size=0x50e0
+- .dynsym: addr=0x804d248, size=0xc310 (dynamic symbols/imports)
+- .text: addr=0x807bfb0, size=0x93f1f4 (~15 MB code segment!)
+- .dynamic: addr=0x8c58fdc, size=0x140
+- .data: addr=0x8c59900, size=0x53798
+- .bss: addr=0x8cad0a0, size=0x7a46f4
+- .symtab: addr=0x0, size=0xf3bc0 (62,396 symbols)
+- .strtab: addr=0x0, size=0x2e3bfb (string table for symbols)
+
+=== Summary of Reverse Engineering Status ===
+
+ANALYSIS CAPABILITY: EXCELLENT
+- Binary has complete symbol table (not stripped)
+- 45,849 named functions available
+- C++ mangled names demannageable
+- All 15 shared libraries identified
+- All major subsystems (JVS, PicoLib, Dongle, Sega, Card, Network, Sound, Input) identifiable by keyword matching
+
+SUBSYSTEM PRIORITY FOR WINDOWS PORT:
+
+1. INPUT/HARDWARE (JVS/dongle/card) - HIGH
+   - Essential for game to run: reading player input, card reads, dongle checks
+   - Functions: amJvsp*, cUiJVS, seq*SegaLogo, card* functions
+   - SRAM/baseboard (bc*) functions also critical
+
+2. SOUND - HIGH
+   - SEGAAPI wrapper, ADX audio, cDemoSoundLindbergh
+   - Loader already has SegaApi hooks partially implemented
+   - Need: full function signatures and calling conventions
+
+3. GRAPHICS/OPENGL - MEDIUM
+   - libGL/libCg/libGLU/libglut dependencies
+   - Renderer.ini parsing, shader handling
+   - Windowing via X11/GLX
+
+4. PICOlib / CARD - MEDIUM
+   - PicoLib functions for chip/uid/counter access
+   - Card file parsing and validation
+
+5. IPC/SHM / PICODAEMON - MEDIUM
+   - Shared memory segments (bcShm*)
+   - /dev/lbb device access
+   - picodaemon protocol
+
+6. FILESYSTEM/PATHS - LOW
+   - /dev/*, /proc/* paths
+   - initialD.ini configuration parsing
+   - tmp/segaboot paths
+
+7. TIMING/UPDATE LOOP - LOW
+   - bcUDelay, usleep, pthread_cond_wait for synchronization
+
+REVERSE ENGINEERING ROADMAP:
+
+Phase 1: Python/elftools analysis (COMPLETE)
+- Done: full symbol table, subsystem identification, section layout
+- Output: re_engineering_report.txt
+
+Phase 2: Ghidra headless decompile (PENDING - need download)
+- Download Ghidra zip from https://ghidra-sre.org/
+- Extract to F:\InitialD5-Port\tools\ghidra\
+- Run: java -jar ghidraRun headless -import original/id5.elf -script-path ...
+- Benefit: decompiled C code, graph analysis, cross-reference tracking
+
+Phase 3: Targeted decompile per subsystem (ESTIMATED 2-3 days)
+- Priority 1: JVS input subsystem (amJvsp*, cUiJVS)
+- Priority 2: Sound/SEGAAPI (SEGAAPI_*, cDemoSound*)
+- Priority 3: Dongle validation (amDongle*)
+- Priority 4: Card/PicoLib (sPicoLib*, card*)
+
+Phase 4: Map to loader shims (ONGOING - loader/src/)
+- Match each Linux import to Windows API or custom implementation
+- Update loader/segaapi.rs with correct function signatures
+- Register trampolines for hook points
+
+Phase 5: Test with loader (REQUIRES Windows target)
+- Run loader with shims against game data directory
+- Verify all subsystems initialize correctly
+- Fix any missing imports or type mismatches
+
+INTERESTING FINDINGS FROM SYMBOL ANALYSIS:
+
+1. Entry point 0x807bfb0 is in .text section at offset 0x33fb0
+2. .text is 0x93f1f4 bytes (~15 MB) - largest segment, contains majority of game logic
+3. C++ names are mangled (prefixed with _Z) - e.g.:
+   - _ZN6cUiJVSD1Ev = destructor for cUiJVS
+   - _ZN8sPicoLib14getchipcuscodeEv = get chip cursor code
+   - _ZN11seqSegaLogo6onTickEPv = Sega logo tick function
+4. Many global constructors (_GLOBAL__I_*, _GLOBAL__D_*) indicate extensive static initialization
+5. PT_LOAD at 0x8048000 (size 0xc0fbae) is the main code+data segment
+6. Second PT_LOAD at 0x8c58000 (size 0x7f9794) likely contains .data/.bss and shared libs
+7. SRAM-related functions (bcShm*) use shared memory model - relevant for Windows porting
+8. amDongle* functions suggest copy-protection/dongle validation flow
+9. JVS functions suggest arcade cabinet input interface (likely JVS standard)
+
+NEXT IMMEDIATE STEPS:
+
+A) Download Ghidra and run headless analysis to get decompiled C code
+B) Create function mapping table between id5.elf symbols and loader imports
+C) Identify which bc*/am*/SEGAAPI functions need Windows implementations
+D) Update loader src/ with correct function signatures based on RE findings
+E) Test loader initialization with game data directory
+
+The binary is well-suited for reverse engineering because the symbol table is intact,
+making automated analysis much faster than working with stripped binaries.
