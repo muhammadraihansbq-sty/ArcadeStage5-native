@@ -939,8 +939,13 @@ def validate_adx(path):
     channels = header[7]
     rate = int.from_bytes(header[8:12], "big")
     samples = int.from_bytes(header[12:16], "big")
-    if header_size != 0x800:
+    if not 0x100 <= header_size <= 0x1000 or header_size % 4:
         raise ValueError("unsupported ADX header size")
+    # CRI puts the (c)CRI marker two bytes before the declared header size.
+    with open(path, "rb") as handle:
+        handle.seek(header_size - 2)
+        if handle.read(6) != b"(c)CRI":
+            raise ValueError("ADX header marker is missing")
     if not 1 <= channels <= 8:
         raise ValueError("ADX channel count is not supported")
     if not 4000 <= rate <= 96000:
@@ -1077,8 +1082,15 @@ def encode_adx(channels, rate, samples, cutoff=500, progress=None):
     struct.pack_into(">H", header, 18, 0x0400)
     for i, ch in enumerate(channels):
         struct.pack_into(">hh", header, 0x18 + i * 4, ch[0], ch[0])
-    struct.pack_into(">HHIII", header, 0x20, 0, 1, 1, 0, 0)
-    struct.pack_into(">II", header, 0x30, max(0, samples - 1), 0)
+    # The game expects the loop/stream fields used by the original BGM.
+    # Without a valid loop range the audio stream is rejected and the game
+    # plays its error beep instead of the track.
+    block_bytes = 18 * nch
+    stream_bytes = blocks * block_bytes
+    struct.pack_into(">HHIII", header, 0x20,
+                     0, 1, 1, 0, stream_bytes)
+    struct.pack_into(">II", header, 0x30, samples,
+                     hsize + 4 + stream_bytes)
     header[start - 6:start] = b"(c)CRI"
     if progress:
         progress(blocks, blocks)

@@ -197,6 +197,10 @@ before starting the game.
   running.
 - Backup and restore are handled by the launcher. If the rebuilt archive fails
   verification, the original is restored automatically.
+- The launcher writes the loop/stream fields that ID5 expects in the generated
+  ADX header. Older launcher builds wrote a header without them, which made the
+  game reject the track and play a `bib, bib, bib` error sound instead of the
+  music. Re-inject the BGM with launcher 0.3.7 or newer if you see that.
 
 ### What are the three crossed-out icons?
 
