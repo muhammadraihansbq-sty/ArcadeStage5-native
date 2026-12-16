@@ -111,7 +111,7 @@ Secara garis besar alurnya seperti ini:
 - **Kontrol keyboard:** panah untuk steer/gas/rem, `U`/`D` untuk gigi,
   `C`/`5` untuk koin, `Enter` untuk start/konfirmasi, `Backspace` untuk
   back/service, `V` view, `M` musik, `F7` kartu, `B` MenuBack.
-- **Update launcher:** mulai versi 0.3.6, tombol **UPDATE** memeriksa GitHub
+- **Update launcher:** mulai versi 0.3.7, tombol **UPDATE** memeriksa GitHub
   Releases, meminta konfirmasi, mengunduh Setup, memasangnya secara silent,
   lalu membuka kembali launcher baru.
 
@@ -174,7 +174,7 @@ Script build akan membuat EXE launcher, ZIP portable, Inno Setup installer,
 dan `SHA256SUMS.txt` di folder `release/`.
 
 Untuk mengaktifkan tombol **UPDATE** bagi pengguna, publish GitHub Release
-dengan tag versi (mis. `v0.3.6`) dan lampirkan
+dengan tag versi (mis. `v0.3.7`) dan lampirkan
 `AS5Launcher-Port-Setup-<versi>.exe` sebagai asset.
 
 ### Lisensi dan catatan
@@ -285,7 +285,7 @@ Files from other game versions must not be mixed into this port.
 - **Keyboard controls:** arrows steer/gas/brake, `U`/`D` gears, `C`/`5` coin,
   `Enter` start/confirm, `Backspace` back/service, `V` view, `M` music,
   `F7` card, `B` MenuBack.
-- **Launcher updates:** from version 0.3.6, the **UPDATE** button checks
+- **Launcher updates:** from version 0.3.7, the **UPDATE** button checks
   GitHub Releases, asks for confirmation, downloads Setup, installs it
   silently, and reopens the updated launcher.
 
@@ -347,7 +347,7 @@ The build script produces the launcher EXE, portable ZIP, Inno Setup
 installer, and `SHA256SUMS.txt` under `release/`.
 
 To enable the **UPDATE** button for users, publish a GitHub Release with the
-version tag (e.g. `v0.3.6`) and attach
+version tag (e.g. `v0.3.7`) and attach
 `AS5Launcher-Port-Setup-<version>.exe` as an asset.
 
 ### Licence and notes

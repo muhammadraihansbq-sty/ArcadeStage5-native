@@ -32,7 +32,7 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = Path(__file__).resolve().parent
 
-APP_VERSION = "0.3.6"
+APP_VERSION = "0.3.7"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(APP_DIR))) / "AS5Launcher"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_PATH = DATA_DIR / "launcher_config.json"
@@ -49,7 +49,7 @@ WIN_W, WIN_H = 1060, 660
 
 
 def _version_parts(value):
-    """Extract a dotted numeric version such as 0.3.6 from a tag/name."""
+    """Extract a dotted numeric version such as 0.3.7 from a tag/name."""
     match = re.search(r"\d+(?:\.\d+)*", str(value or ""))
     if not match:
         return ()
