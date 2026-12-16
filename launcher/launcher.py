@@ -32,7 +32,7 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = Path(__file__).resolve().parent
 
-APP_VERSION = "0.3.7"
+APP_VERSION = "0.3.8"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(APP_DIR))) / "AS5Launcher"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_PATH = DATA_DIR / "launcher_config.json"
@@ -49,7 +49,7 @@ WIN_W, WIN_H = 1060, 660
 
 
 def _version_parts(value):
-    """Extract a dotted numeric version such as 0.3.7 from a tag/name."""
+    """Extract a dotted numeric version such as 0.3.8 from a tag/name."""
     match = re.search(r"\d+(?:\.\d+)*", str(value or ""))
     if not match:
         return ()
@@ -404,10 +404,16 @@ LEGACY_TIMER_PATCHES = (
     (0x0389B9, bytes.fromhex("e8 12 9d 02 00"), b"\x90" * 5),
     (0x0389E1, bytes.fromhex("e8 ea 9c 02 00"), b"\x90" * 5),
 )
-# Mode select used to auto-advance before Enter could be pressed. The branch
-# at VA 0x83C0BA4 (`jg`, bytes 7f 31) becomes two NOPs.
-MODESELECT_PATCH = (0x378BA4, bytes.fromhex("7f 31"), bytes.fromhex("90 90"))
-TIMER_PATCHED_SHA256 = "EE75708FE6A1A8E1C09839BEDC6AA90A0474CE6BE7863FEE57F39F3FE36E859D"
+# Mode select used to auto-advance before Enter could be pressed. The actual
+# conditional jump is `jge 0x7f` at file offset 0x378BA3 (VA 0x83C0BA3).
+# Replacing that 2-byte instruction keeps the following `xor ebx,ebx` intact.
+MODESELECT_PATCH = (0x378BA3, bytes.fromhex("7d 7f"), bytes.fromhex("90 90"))
+# 0.3.5/0.3.6 patched one byte too late: 7f 31 at 0x378BA4 became 90 90,
+# turning `jge 7f` into `jge 90` and corrupting the instruction stream.
+BAD_MODESELECT_OFFSET = 0x378BA4
+BAD_MODESELECT_BYTES = bytes.fromhex("90 90")
+BAD_MODESELECT_ORIG = bytes.fromhex("7f 31")
+TIMER_PATCHED_SHA256 = "E7DCFCF37D79832DBBBE6B7F14EC673AD82F823D8E80884668A21BB3A6C7032E"
 TIMER_OLD_OFFSET = 0x4CB8CE
 TIMER_OLD_ORIG = bytes.fromhex("8b 44 24 04 8b 50 4c 31 c0 85 d2 74 08 31 c0 83 fa 01 0f 94 c0 c3")
 TIMER_OLD_PATCH = bytes.fromhex("b8 01 00 00 00 c3")
@@ -523,6 +529,20 @@ def _patch_site_table():
 _PATCH_SITE_TABLE = _patch_site_table()
 
 
+def _normalize_bad_modeselect(data):
+    """Undo the off-by-one mode-select patch shipped before 0.3.8.
+
+    Returns True when bytes were restored. The bad patch left `7d 90 90 db`
+    where the dump has `7d 7f 31 db`; only that exact shape is touched.
+    """
+    off = BAD_MODESELECT_OFFSET
+    if (len(data) >= off + 7 and data[off:off + 2] == BAD_MODESELECT_BYTES
+            and data[off - 1] == 0x7D and data[off + 2] == 0xDB):
+        data[off:off + 2] = BAD_MODESELECT_ORIG
+        return True
+    return False
+
+
 def classify_id5_elf(path, known):
     """Return (state, sha256) for an id5.elf image.
 
@@ -543,7 +563,7 @@ def classify_id5_elf(path, known):
     # recognised only when each site is exactly original or one of the patched
     # variants and the normalised image hashes to a supported dump.
     normalized = bytearray(data)
-    touched = False
+    touched = _normalize_bad_modeselect(normalized)
     for offset, (orig, patches) in _PATCH_SITE_TABLE.items():
         current = bytes(normalized[offset:offset + len(orig)])
         if current == orig:
@@ -572,6 +592,9 @@ def apply_timer_patch(path):
     """Normalise a supported id5.elf, apply the final patch, return its hash."""
     path = Path(path)
     data = bytearray(path.read_bytes())
+
+    # Fix the off-by-one mode-select patch from older launchers first.
+    _normalize_bad_modeselect(data)
 
     # Revert legacy single-function patch if present.
     end_old = TIMER_OLD_OFFSET + len(TIMER_OLD_PATCH)
@@ -1015,8 +1038,15 @@ def _adx_coefs(rate, cutoff=500):
     return int(c * 8192), int(c * c * -4096)
 
 
-def encode_adx(channels, rate, samples, cutoff=500, progress=None):
-    """Encode signed 16-bit PCM channels to a CRI ADX v4 ADPCM file."""
+def encode_adx(channels, rate, samples, cutoff=500, progress=None,
+               template=None):
+    """Encode signed 16-bit PCM channels to a CRI ADX v4 ADPCM file.
+
+    When a template ADX is supplied, its header is reused and only the
+    length-dependent fields are updated. ID5 BGM tracks carry extra loop
+    metadata whose layout varies per track; copying it is much safer than
+    inventing a header from scratch.
+    """
     import struct
     if not channels or len(channels) > 8:
         raise ValueError("channels must be 1..8")
@@ -1067,41 +1097,60 @@ def encode_adx(channels, rate, samples, cutoff=500, progress=None):
         if progress and (b & 0xFF) == 0:
             progress(b, blocks)
 
-    hsize = 0x800
-    start = hsize + 4
-    header = bytearray(start)
-    struct.pack_into(">H", header, 0, 0x8000)
-    struct.pack_into(">H", header, 2, hsize)
-    header[4] = 3
-    header[5] = 0x12
-    header[6] = 4
+    block_bytes = 18 * nch
+    stream_bytes = blocks * block_bytes
+
+    if template is not None:
+        template = Path(template)
+        raw = template.read_bytes()
+        hsize = int.from_bytes(raw[2:4], "big")
+        if not 0x100 <= hsize <= 0x1000 or hsize % 4 or len(raw) <= hsize + 4:
+            raise ValueError("invalid ADX template header")
+        start = hsize + 4
+        header = bytearray(raw[:start])
+        old_stream = max(1, len(raw) - start)
+        ratio = float(stream_bytes) / float(old_stream)
+        old_loop = struct.unpack_from(">HHIII", header, 0x20)
+        struct.pack_into(">HHIII", header, 0x20,
+                         old_loop[0], old_loop[1], old_loop[2],
+                         min(stream_bytes, int(old_loop[3] * ratio)),
+                         min(stream_bytes, int(old_loop[4] * ratio)))
+        old_tail = struct.unpack_from(">II", header, 0x30)
+        struct.pack_into(">II", header, 0x30, samples,
+                         max(0, int(old_tail[1] * ratio)))
+    else:
+        hsize = 0x800
+        start = hsize + 4
+        header = bytearray(start)
+        struct.pack_into(">H", header, 0, 0x8000)
+        struct.pack_into(">H", header, 2, hsize)
+        header[4] = 3
+        header[5] = 0x12
+        header[6] = 4
+        struct.pack_into(">H", header, 16, cutoff)
+        struct.pack_into(">H", header, 18, 0x0400)
+        struct.pack_into(">HHIII", header, 0x20,
+                         0, 1, 1, 0, stream_bytes)
+        struct.pack_into(">II", header, 0x30, samples,
+                         hsize + 4 + stream_bytes)
+
     header[7] = nch
     struct.pack_into(">I", header, 8, rate)
     struct.pack_into(">I", header, 12, samples)
-    struct.pack_into(">H", header, 16, cutoff)
-    struct.pack_into(">H", header, 18, 0x0400)
     for i, ch in enumerate(channels):
         struct.pack_into(">hh", header, 0x18 + i * 4, ch[0], ch[0])
-    # The game expects the loop/stream fields used by the original BGM.
-    # Without a valid loop range the audio stream is rejected and the game
-    # plays its error beep instead of the track.
-    block_bytes = 18 * nch
-    stream_bytes = blocks * block_bytes
-    struct.pack_into(">HHIII", header, 0x20,
-                     0, 1, 1, 0, stream_bytes)
-    struct.pack_into(">II", header, 0x30, samples,
-                     hsize + 4 + stream_bytes)
     header[start - 6:start] = b"(c)CRI"
     if progress:
         progress(blocks, blocks)
     return bytes(header) + bytes(data)
 
 
-def convert_wav_to_adx(wav_path, adx_path, progress=None):
+def convert_wav_to_adx(wav_path, adx_path, progress=None, template=None):
     """Convert a 16-bit PCM WAV file to a CRI ADX file."""
     channels, rate = load_wav_pcm(wav_path)
     samples = len(channels[0])
-    data = encode_adx(channels, rate, samples, progress=progress)
+    data = encode_adx(channels, rate, samples, progress=progress,
+                      template=template)
     out = Path(adx_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
@@ -1180,6 +1229,29 @@ def rebuild_afs_entry(src, dst, index, replacement, progress=None):
             pass
         raise
     return count, expected
+
+
+def extract_afs_entry(archive, index, destination):
+    """Copy one AFS entry out, e.g. to use as an ADX header template."""
+    archive = Path(archive)
+    entries = read_afs_toc(archive)
+    if not 0 <= index < len(entries):
+        raise ValueError("AFS entry is outside the archive")
+    offset, size = entries[index]
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destination.with_name(destination.name + ".tmp")
+    with open(archive, "rb") as reader, open(tmp, "wb") as writer:
+        reader.seek(offset)
+        left = size
+        while left:
+            chunk = reader.read(min(left, 8 << 20))
+            if not chunk:
+                raise ValueError("truncated AFS archive")
+            writer.write(chunk)
+            left -= len(chunk)
+    tmp.replace(destination)
+    return destination
 
 
 def custom_music_status(game_dir):
@@ -2546,7 +2618,14 @@ class MusicWindow(tk.Toplevel):
                 target = source
                 if suffix == ".wav":
                     target = DATA_DIR / "music" / ("slot-%02d.adx" % slot)
-                    target, _ = convert_wav_to_adx(source, target, encode_progress)
+                    status = custom_music_status(port)
+                    base = status["original"] if status["has_original"] else status["afs"]
+                    if not base.is_file():
+                        raise ValueError("the original audio archive is missing")
+                    template = DATA_DIR / "music" / ("slot-%02d-template.adx" % slot)
+                    extract_afs_entry(base, slot - 1, template)
+                    target, _ = convert_wav_to_adx(
+                        source, target, encode_progress, template=template)
                 sound, size, backup = inject_custom_bgm(
                     port, slot - 1, target, progress)
             except Exception as exc:

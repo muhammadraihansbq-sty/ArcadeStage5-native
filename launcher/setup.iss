@@ -1,12 +1,12 @@
 [Setup]
 AppName=AS5 PC Launcher
-AppVersion=0.3.7
+AppVersion=0.3.8
 DefaultDirName={localappdata}\AS5 PC Launcher
 DefaultGroupName=AS5 PC Launcher
 PrivilegesRequired=lowest
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\AS5Launcher.exe
-OutputBaseFilename=AS5Launcher-Port-Setup-0.3.7
+OutputBaseFilename=AS5Launcher-Port-Setup-0.3.8
 OutputDir=installer
 Compression=lzma
 SolidCompression=yes

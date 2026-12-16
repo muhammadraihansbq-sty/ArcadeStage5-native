@@ -5,7 +5,8 @@ param(
 # Remove the race timer and fix the mode-select auto-advance in a built port
 # (ID5 EXP 2.0). This "variant3" layout RETs the 2DLeftBlock HUD tick instead
 # of NOPing every digit draw, so the TIME LEFT digits disappear completely.
-# The mode-select branch at VA 0x83C0BA4 is NOPed so Enter can be pressed.
+# The mode-select branch at VA 0x83C0BA3 (file 0x378BA3) is NOPed so Enter
+# can be pressed without corrupting the following `xor ebx,ebx`.
 # Ports produced by the older 62-site (0.3.5) patch are normalised first, so
 # upgrading in place is safe. Only a known source/patched id5.elf is touched;
 # the original dump is never modified.
@@ -17,7 +18,7 @@ if (-not (Test-Path -LiteralPath $Elf)) {
 }
 
 $SourceHash = "5BEF53F3B9FD38E3B27D450866468301626515B17D01C77E3C720A42F33CB6AD"
-$PatchedHash = "EE75708FE6A1A8E1C09839BEDC6AA90A0474CE6BE7863FEE57F39F3FE36E859D"
+$PatchedHash = "E7DCFCF37D79832DBBBE6B7F14EC673AD82F823D8E80884668A21BB3A6C7032E"
 $LegacyOffset = 0x4CB8CE
 $LegacyOrig = [byte[]](0x8B,0x44,0x24,0x04,0x8B,0x50,0x4C,0x31,0xC0,0x85,0xD2,0x74,0x08,0x31,0xC0,0x83,0xFA,0x01,0x0F,0x94,0xC0,0xC3)
 $LegacyPatch = [byte[]](0xB8,0x01,0x00,0x00,0x00,0xC3)
@@ -80,7 +81,7 @@ $Sites = @(
     @{ Offset = 0x408FB4; Orig = [byte[]](0xE8,0x17,0x97,0xC5,0xFF); Patch = [byte[]](0x90,0x90,0x90,0x90,0x90) },
     @{ Offset = 0x40900B; Orig = [byte[]](0xE8,0xC0,0x96,0xC5,0xFF); Patch = [byte[]](0x90,0x90,0x90,0x90,0x90) },
     @{ Offset = 0x409062; Orig = [byte[]](0xE8,0x69,0x96,0xC5,0xFF); Patch = [byte[]](0x90,0x90,0x90,0x90,0x90) },
-    @{ Offset = 0x378BA4; Orig = [byte[]](0x7F,0x31); Patch = [byte[]](0x90,0x90) }
+    @{ Offset = 0x378BA3; Orig = [byte[]](0x7D,0x7F); Patch = [byte[]](0x90,0x90) }
 )
 
 # Old 62-site layout only; restored to original bytes during normalisation.
@@ -125,6 +126,14 @@ if ($hash -eq $PatchedHash) {
 }
 
 $legacy = Test-Bytes $bytes $LegacyOffset $LegacyPatch
+
+# Older launchers patched one byte too late (0x378BA4) and corrupted the
+# instruction stream. Restore that exact shape before normalising other sites.
+$badOffset = 0x378BA4
+if ((Test-Bytes $bytes $badOffset ([byte[]](0x90,0x90))) -and
+    $bytes[$badOffset - 1] -eq 0x7D -and $bytes[$badOffset + 2] -eq 0xDB) {
+    [Array]::Copy(([byte[]](0x7F,0x31)), 0, $bytes, $badOffset, 2)
+}
 
 # Normalise every known site back to the source image: each site must be
 # either its original bytes or one of the accepted patched variants.
