@@ -235,9 +235,9 @@ only complete Stage 5 cards with the `0x5210` header.
 |--------|--------|
 | Insert coin | `C` or `5` |
 | Start / confirm / select | `Enter`, `Space` or `1` |
-| Steer / menu left-right | `←` / `→` |
-| Accelerate / menu up | `↑` |
-| Brake / menu down | `↓` |
+| Steer / menu left-right | `←` / `→`, or `J` / `L` |
+| Accelerate / menu up | `↑`, or `I` |
+| Brake / menu down | `↓`, or `K` |
 | Gear up | `U` |
 | Gear down | `D` |
 | View change | `V` |
@@ -453,8 +453,8 @@ diemulasikan.
 |------|--------|
 | Masukkan koin | `C` atau `5` |
 | Start / konfirmasi | `Enter`, `Space`, atau `1` |
-| Setir kiri/kanan | `←` / `→` |
-| Gas / rem | `↑` / `↓` |
+| Setir kiri/kanan | `←` / `→`, atau `J` / `L` |
+| Gas / rem | `↑` / `↓`, atau `I` / `K` |
 | Naik / turun gigi | `U` / `D` |
 | Ganti kamera | `V` |
 | Service / back | `Backspace` |

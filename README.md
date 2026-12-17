@@ -108,7 +108,8 @@ Secara garis besar alurnya seperti ini:
 - **Garage / Full Tune:** pilihan eksplisit MT/AT dengan 999.999 D-Points.
 - **Musik kustom:** ganti slot BGM pada salinan port `inid5.afs` menggunakan
   file WAV (dikonversi lokal) atau ADX milikmu sendiri.
-- **Kontrol keyboard:** panah untuk steer/gas/rem, `U`/`D` untuk gigi,
+- **Kontrol keyboard:** panah untuk steer/gas/rem, `I` untuk atas dan `K`
+  untuk bawah, `J` untuk kiri dan `L` untuk kanan, `U`/`D` untuk gigi,
   `C`/`5` untuk koin, `Enter` untuk start/konfirmasi, `Backspace` untuk
   back/service, `V` view, `M` musik, `F7` kartu, `B` MenuBack.
 - **Update launcher:** mulai versi 0.3.8, tombol **UPDATE** memeriksa GitHub
@@ -282,9 +283,9 @@ Files from other game versions must not be mixed into this port.
 - **Garage / Full Tune:** explicit MT/AT choice with 999,999 D-Points.
 - **Custom music:** replace BGM slots in the port copy of `inid5.afs` with
   your own WAV (converted locally) or ADX files.
-- **Keyboard controls:** arrows steer/gas/brake, `U`/`D` gears, `C`/`5` coin,
-  `Enter` start/confirm, `Backspace` back/service, `V` view, `M` music,
-  `F7` card, `B` MenuBack.
+- **Keyboard controls:** arrows steer/gas/brake, `I` up and `K` down, `J`
+  left and `L` right, `U`/`D` gears, `C`/`5` coin, `Enter` start/confirm,
+  `Backspace` back/service, `V` view, `M` music, `F7` card, `B` MenuBack.
 - **Launcher updates:** from version 0.3.8, the **UPDATE** button checks
   GitHub Releases, asks for confirmation, downloads Setup, installs it
   silently, and reopens the updated launcher.
