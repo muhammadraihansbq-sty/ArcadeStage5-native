@@ -1,9 +1,0 @@
-# SHA256SUMS for AS5Launcher-Port v0.3.8.2
-# Generated: 2026-12-19T10:10:24.925457
-# Release: AS5Launcher-Port-0.3.8.2
-
-6e5556746efc6dc8c6e080cba5d23e6de46cc6963222531cb8e6547a080cba4f  AS5Launcher-Port-0.3.8.2.zip
-N/A  AS5Launcher-Port-Setup-0.3.8.2.exe
-
-# Reference (v0.3.8.1):
-ead0d4c307615ec8d0089df09578f9db8f749cb3876c93798253ac8a61a25fba  AS5Launcher-Port-0.3.8.1.zip

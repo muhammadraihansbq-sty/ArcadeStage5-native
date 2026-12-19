@@ -32,7 +32,7 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = Path(__file__).resolve().parent
 
-APP_VERSION = "0.3.8.1"
+APP_VERSION = "0.3.8.2"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(APP_DIR))) / "AS5Launcher"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_PATH = DATA_DIR / "launcher_config.json"
