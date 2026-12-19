@@ -1123,13 +1123,20 @@ def encode_adx(channels, rate, samples, cutoff=500, progress=None,
             raise ValueError("invalid ADX template header")
         start = hsize + 4
         header = bytearray(raw[:start])
-        old_stream = max(1, len(raw) - start)
-        ratio = float(stream_bytes) / float(old_stream)
+        # Loop points in the ID5 header are sample positions, and the ADPCM
+        # decoder can only loop on 32-sample block boundaries. Scale by the
+        # sample ratio and snap to a block, otherwise a loop lands inside a
+        # block and the decoded audio turns into crackling.
+        old_samples = max(1, struct.unpack_from(">I", header, 12)[0])
+        ratio = float(samples) / float(old_samples)
         old_loop = struct.unpack_from(">HHIII", header, 0x20)
+
+        def loop_point(value):
+            return min(samples, int(value * ratio) // 32 * 32)
+
         struct.pack_into(">HHIII", header, 0x20,
                          old_loop[0], old_loop[1], old_loop[2],
-                         min(stream_bytes, int(old_loop[3] * ratio)),
-                         min(stream_bytes, int(old_loop[4] * ratio)))
+                         loop_point(old_loop[3]), loop_point(old_loop[4]))
         old_tail = struct.unpack_from(">II", header, 0x30)
         struct.pack_into(">II", header, 0x30, samples,
                          max(0, int(old_tail[1] * ratio)))
