@@ -483,7 +483,7 @@ def _first_existing(*paths):
 def load_config():
     cfg = {"game_dir": "", "source_dir": "",
            "keys": dict(DEFAULT_KEYS), "extra_hashes": {},
-           "controls_schema": 0}
+           "controls_schema": 0, "update_notify": True}
     try:
         data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         if isinstance(data, dict):
@@ -494,6 +494,7 @@ def load_config():
         cfg["keys"] = dict(DEFAULT_KEYS)
     if not isinstance(cfg.get("extra_hashes"), dict):
         cfg["extra_hashes"] = {}
+    cfg["update_notify"] = bool(cfg.get("update_notify", True))
     return cfg
 
 
@@ -2904,6 +2905,7 @@ class App(tk.Tk):
         self._installing_update = False
         self._available_update = None
         self._update_cancel = threading.Event()
+        self._update_auto_checked = False
 
         self.title("INITIAL D ARCADE STAGE 5  |  PC LAUNCHER")
         self.configure(bg=BG)
@@ -2930,6 +2932,8 @@ class App(tk.Tk):
         if self._source_ready() and self._source_size is None:
             self.after(400, lambda: self._measure_source(
                 self.source_var.get().strip()))
+        if self.cfg.get("update_notify", True):
+            self.after(1800, self._auto_check_update)
 
     @property
     def controls_ini_path(self):
@@ -2971,6 +2975,29 @@ class App(tk.Tk):
         tk.Label(top, text="v%s" % APP_VERSION, bg=CARD_BG, fg=TEXT_MUTED,
                  font=(FONT_MONO, 7)).pack(side="right")
         tk.Frame(self, bg=LINE, height=1).pack(fill="x")
+
+        # In-app update banner (hidden until a newer release is detected).
+        self.update_banner = tk.Frame(self, bg=CARD_HI,
+                                      highlightthickness=1,
+                                      highlightbackground=GREEN)
+        self.update_banner_var = tk.StringVar()
+        tk.Label(self.update_banner, text="●", bg=CARD_HI, fg=GREEN,
+                 font=(FONT_UI, 10, "bold")).pack(side="left",
+                                                  padx=(18, 8), pady=6)
+        tk.Label(self.update_banner, textvariable=self.update_banner_var,
+                 bg=CARD_HI, fg=TEXT, font=(FONT_UI, 9),
+                 anchor="w").pack(side="left", fill="x", expand=True)
+        self.banner_install = TextButton(
+            self.update_banner, "INSTALL NOW", self._install_from_banner,
+            fg=GREEN, hover=TEXT, bg=CARD_HI,
+            font=(FONT_MONO, 8, "bold"), padx=10, pady=4)
+        self.banner_install.pack(side="left", padx=(8, 4))
+        self.banner_later = TextButton(
+            self.update_banner, "×", self._hide_update_banner,
+            fg=TEXT_MUTED, hover=TEXT, bg=CARD_HI,
+            font=(FONT_UI, 12), padx=10, pady=2)
+        self.banner_later.pack(side="left", padx=(0, 14))
+        self.update_banner.pack_forget()
 
         # ---- Hero: current state + primary actions -------------------------
         hero = tk.Frame(self, bg=BG)
@@ -3485,6 +3512,67 @@ class App(tk.Tk):
             self.play(test_mode=True)
         else:
             self._start_verify(lambda: self.play(test_mode=True))
+
+    # --- automatic update notification -------------------------------------
+    def _auto_check_update(self):
+        """Silently check GitHub once at startup; notify only for new releases."""
+        if self._update_auto_checked:
+            return
+        self._update_auto_checked = True
+        if (self._building or self._verifying or self._running or
+                self._update_busy()):
+            return
+        threading.Thread(target=self._auto_check_worker, daemon=True).start()
+
+    def _auto_check_worker(self):
+        try:
+            release = fetch_latest_release()
+        except Exception:
+            release = None
+        try:
+            self.after(0, self._auto_check_done, release)
+        except Exception:
+            pass
+
+    def _auto_check_done(self, release):
+        version = _version_text((release or {}).get("version") or
+                                (release or {}).get("tag_name"))
+        if not version or not _is_newer_version(version):
+            return
+        release["version"] = version
+        self._available_update = release
+        self._refresh_state()
+        self.status.set_update_ready(version)
+        self._set_chip("UPDATE AVAILABLE", GREEN)
+        self._set_headline(
+            "Update available",
+            "Version v%s is published on GitHub. Click UPDATE to install."
+            % version)
+        if (self._building or self._verifying or self._running or
+                self._update_busy()):
+            return
+        self._show_update_banner(release)
+
+    def _show_update_banner(self, release):
+        """Show the update notice inside the launcher window."""
+        version = _version_text(release.get("version"))
+        self._available_update = release
+        self.update_banner_var.set(
+            "NEW LAUNCHER VERSION  ·  v%s is available (installed v%s)."
+            % (version, APP_VERSION))
+        if not self.update_banner.winfo_ismapped():
+            self.update_banner.pack(fill="x", before=self.tacho)
+
+    def _hide_update_banner(self):
+        self.update_banner.pack_forget()
+
+    def _install_from_banner(self):
+        release = self._available_update
+        if not release:
+            return
+        self._hide_update_banner()
+        self._refresh_state()
+        self._start_update_download(release)
 
     def _update_busy(self):
         return (self._checking_update or self._downloading_update or

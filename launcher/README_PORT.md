@@ -84,7 +84,16 @@ limiter in `linuxloader.ini`.
 
 ## Updating the launcher
 
-Click **UPDATE** in the UTILITIES row (or press `F6`). The launcher checks
+The launcher checks GitHub Releases automatically a few seconds after it
+opens. When a newer version is published, an in-app banner appears near the
+top of the launcher window with **INSTALL NOW** and a dismiss button, and the
+**UPDATE** button shows the new version. No separate popup window is opened.
+The check is silent when you are up to date or offline, so it does not
+interrupt play or building. It can be disabled with `"update_notify": false`
+in `launcher_config.json`.
+
+You can also click **UPDATE** in the UTILITIES row (or press `F6`) at any time.
+That check opens the release dialog directly. The launcher checks
 GitHub Releases for
 [`muhammadraihansbq-sty/ArcadeStage5-native`](https://github.com/muhammadraihansbq-sty/ArcadeStage5-native/releases).
 If a newer version is published, it shows the version/release notes and asks
@@ -493,8 +502,16 @@ diedit. Tutup game sebelum injeksi.
 
 ### Memperbarui launcher
 
-Klik **UPDATE** di grup UTILITIES (atau tekan `F6`). Launcher memeriksa
-GitHub Releases milik
+Beberapa detik setelah dibuka, launcher memeriksa GitHub Releases secara
+diam-diam. Bila ada versi baru, banner **NEW LAUNCHER VERSION** muncul di dalam
+jendela launcher (dekat bagian atas) dengan tombol **INSTALL NOW** dan tombol
+tutup — tidak membuka jendela popup terpisah. Tombol **UPDATE** juga
+menampilkan nomor versi terbaru. Pengecekan tidak menampilkan apa pun saat
+sudah up-to-date atau sedang offline. Notifikasi bisa dimatikan dengan
+`"update_notify": false` di `launcher_config.json`.
+
+Klik **UPDATE** di grup UTILITIES (atau tekan `F6`) kapan saja untuk
+memeriksa langsung. Launcher memeriksa GitHub Releases milik
 `muhammadraihansbq-sty/ArcadeStage5-native`. Jika tersedia versi yang lebih
 baru, launcher menampilkan versi dan catatan rilis, lalu meminta konfirmasi.
 Setelah dikonfirmasi, launcher mengunduh `AS5Launcher-Port-Setup-<versi>.exe`,
