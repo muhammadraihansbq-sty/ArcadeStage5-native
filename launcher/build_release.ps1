@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 
 $LauncherDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Root = Split-Path -Parent $LauncherDir
-$Version = "0.3.8"
+$Version = "0.3.8.1"
 $PortableName = "AS5Launcher-Port-$Version"
 $ReleaseDir = Join-Path $Root "release"
 $PortableDir = Join-Path $ReleaseDir $PortableName

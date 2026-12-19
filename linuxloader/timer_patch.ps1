@@ -2,11 +2,13 @@ param(
     [Parameter(Mandatory = $true)][string]$GameDir
 )
 
-# Remove the race timer and fix the mode-select auto-advance in a built port
-# (ID5 EXP 2.0). This "variant3" layout RETs the 2DLeftBlock HUD tick instead
-# of NOPing every digit draw, so the TIME LEFT digits disappear completely.
-# The mode-select branch at VA 0x83C0BA3 (file 0x378BA3) is NOPed so Enter
-# can be pressed without corrupting the following `xor ebx,ebx`.
+# Remove the race timer, fix the mode-select auto-advance and double car
+# acceleration in a built port (ID5 EXP 2.0). This "variant3" layout RETs the
+# 2DLeftBlock HUD tick instead of NOPing every digit draw, so the TIME LEFT
+# digits disappear completely. The mode-select branch at VA 0x83C0BA3
+# (file 0x378BA3) is NOPed so Enter can be pressed without corrupting the
+# following `xor ebx,ebx`. The 16-float acceleration table at 0x997B20 is
+# doubled so cars accelerate twice as fast from a standstill.
 # Ports produced by the older 62-site (0.3.5) patch are normalised first, so
 # upgrading in place is safe. Only a known source/patched id5.elf is touched;
 # the original dump is never modified.
@@ -18,7 +20,20 @@ if (-not (Test-Path -LiteralPath $Elf)) {
 }
 
 $SourceHash = "5BEF53F3B9FD38E3B27D450866468301626515B17D01C77E3C720A42F33CB6AD"
-$PatchedHash = "E7DCFCF37D79832DBBBE6B7F14EC673AD82F823D8E80884668A21BB3A6C7032E"
+$PatchedHash = "F5DD6283C37E70FF802DB70D9C909B948174CF19A615BD583DB700E57F6D09E1"
+
+function ConvertFrom-Hex([string]$Hex) {
+    $out = New-Object byte[] ($Hex.Length / 2)
+    for ($i = 0; $i -lt $out.Length; $i++) {
+        $out[$i] = [Convert]::ToByte($Hex.Substring($i * 2, 2), 16)
+    }
+    return ,$out
+}
+
+# Acceleration coefficient table (16 floats at file offset 0x997B20). Doubling
+# it doubles the per-tick speed increase in cMoriCar::execMoriCar.
+$AccelOrig = ConvertFrom-Hex '77be7f3f77be7f3f20636e3f39d6753f9a99793fa4707d3ff6287c3fa4707d3faaf1623f9318643fa4707d3fa4707d3fa4707d3fa4707d3f1da7843f2406813f'
+$AccelPatch = ConvertFrom-Hex '77beff3f77beff3f2063ee3f39d6f53f9a99f93fa470fd3ff628fc3fa470fd3faaf1e23f9318e43fa470fd3fa470fd3fa470fd3fa470fd3f1da7044024060140'
 $LegacyOffset = 0x4CB8CE
 $LegacyOrig = [byte[]](0x8B,0x44,0x24,0x04,0x8B,0x50,0x4C,0x31,0xC0,0x85,0xD2,0x74,0x08,0x31,0xC0,0x83,0xFA,0x01,0x0F,0x94,0xC0,0xC3)
 $LegacyPatch = [byte[]](0xB8,0x01,0x00,0x00,0x00,0xC3)
@@ -81,6 +96,7 @@ $Sites = @(
     @{ Offset = 0x408FB4; Orig = [byte[]](0xE8,0x17,0x97,0xC5,0xFF); Patch = [byte[]](0x90,0x90,0x90,0x90,0x90) },
     @{ Offset = 0x40900B; Orig = [byte[]](0xE8,0xC0,0x96,0xC5,0xFF); Patch = [byte[]](0x90,0x90,0x90,0x90,0x90) },
     @{ Offset = 0x409062; Orig = [byte[]](0xE8,0x69,0x96,0xC5,0xFF); Patch = [byte[]](0x90,0x90,0x90,0x90,0x90) },
+    @{ Offset = 0x997B20; Orig = $AccelOrig; Patch = $AccelPatch },
     @{ Offset = 0x378BA3; Orig = [byte[]](0x7D,0x7F); Patch = [byte[]](0x90,0x90) }
 )
 
@@ -184,5 +200,5 @@ try {
     Write-Host ("Warning: could not patch id5.elf: " + $_.Exception.Message)
     exit 0
 }
-Write-Host "Race timer removed, mode-select fixed."
+Write-Host "Race timer removed, mode-select fixed, acceleration boosted (2x)."
 exit 0

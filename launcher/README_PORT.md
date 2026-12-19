@@ -70,9 +70,9 @@ What the build does:
   - `SEAT_NUMBER = STANDALONE` (prevents the cabinet-link / AMS exit);
   - `CARD_RW_ENABLE = 1` (enables the emulated ID-card reader);
   - `SERVER_PROFILE = 0` (local profile, no ALL.Net server);
-- patches the port's `id5.elf` so the race timer no longer counts down and
-  the on-screen timer labels are hidden (the source dump itself is never
-  modified);
+- patches the port's `id5.elf` so the race timer no longer counts down, the
+  on-screen timer labels are hidden, and cars accelerate twice as fast from a
+  standstill (the source dump itself is never modified);
 - verifies the SHA-256 of the patched `id5.elf`;
 - writes `.as5-port.json` so rebuilds can be resumed safely.
 
@@ -156,10 +156,12 @@ port's `id5.elf`:
    `setTopBar_TimeLeftEl` function is similarly replaced (`56` → `c3`).
 
 The result is that the race clock stays at its starting value and is invisible;
-the race never ends on time and no on-screen timer disturbs the player. The patch
-is applied when the port is built, checked again on every **START ENGINE**, and
-re-applied if the file was restored from a backup. Your source dump is never
-modified.
+the race never ends on time and no on-screen timer disturbs the player. Since
+0.3.8.1 the same patch also doubles the 16-float acceleration coefficient table
+at file offset `0x997B20`, so cars accelerate twice as fast from a standstill
+(top speed is unchanged). The patch is applied when the port is built, checked
+again on every **START ENGINE**, and re-applied if the file was restored from a
+backup. Your source dump is never modified.
 
 `RACE_TIME_INFINITE = 1` in `initialD.ini` is still written for older builds,
 but this EXP 2.0 dump ignores that key; the binary patches are what actually
@@ -428,9 +430,11 @@ setengah jadi tidak disentuh.
 Port ini menghapus timer balapan dengan tambalan tiga titik pada `id5.elf`
 milik port: penghitung waktu dibekukan, lalu dua label timer disembunyikan.
 Balapan tidak pernah habis karena waktu dan tidak ada jam yang mengganggu di
-layar. Tambalan dipasang saat build, diperiksa lagi setiap **START ENGINE**,
-dan dipasang ulang bila file dipulihkan dari backup. Dump sumber tidak pernah
-diubah.
+layar. Sejak 0.3.8.1, tambalan yang sama juga menggandakan tabel koefisien
+akselerasi mobil sehingga akselerasi dari diam dua kali lebih cepat (kecepatan
+maksimal tidak diubah). Tambalan dipasang saat build, diperiksa lagi setiap
+**START ENGINE**, dan dipasang ulang bila file dipulihkan dari backup. Dump
+sumber tidak pernah diubah.
 
 `RACE_TIME_INFINITE = 1` di `initialD.ini` tetap ditulis untuk build lama,
 tetapi dump EXP 2.0 ini mengabaikannya; yang bekerja adalah tambalan biner.

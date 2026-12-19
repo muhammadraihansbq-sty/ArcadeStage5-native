@@ -81,9 +81,10 @@ Secara garis besar alurnya seperti ini:
    standalone dengan emulasi card reader lokal, sehingga game tidak bergantung
    pada cabinet link/AMS atau server ALL.Net.
 4. **Patch pada salinan port.** File `id5.elf` *di dalam port* ditambal agar
-   timer balapan tidak lagi menghitung mundur, label timer disembunyikan, dan
-   layar mode-select dapat dilanjutkan secara normal. Hasil tambalan
-   diverifikasi dengan SHA-256. Dump sumber tidak pernah diubah.
+   timer balapan tidak lagi menghitung mundur, label timer disembunyikan,
+   layar mode-select dapat dilanjutkan secara normal, dan akselerasi mobil
+   dua kali lebih cepat dari diam. Hasil tambalan diverifikasi dengan SHA-256.
+   Dump sumber tidak pernah diubah.
 5. **Pemeriksaan sebelum start.** Launcher memeriksa kartu yang ada, membuat
    `sram.bin` bila belum ada, memindahkan kartu yang terbukti belum selesai
    ditulis ke `save-backup`, memastikan patch port tetap utuh, dan menegakkan
@@ -99,8 +100,9 @@ Secara garis besar alurnya seperti ini:
 
 - **Build port yang aman:** dump sumber tidak diubah; hanya salinan di folder
   port yang dikonfigurasi dan ditambal.
-- **Patch port:** timer balapan dinonaktifkan dan layar mode-select diperbaiki
-  pada salinan port `id5.elf`, lalu diverifikasi dengan SHA-256.
+- **Patch port:** timer balapan dinonaktifkan, layar mode-select diperbaiki,
+  dan akselerasi mobil dinaikkan 2× pada salinan port `id5.elf`, lalu
+  diverifikasi dengan SHA-256.
 - **Mode offline stabil:** konfigurasi standalone dan emulasi card reader agar
   tidak bergantung pada server/link cabinet asli.
 - **Kartu & save:** dukungan kartu ID, pemulihan kartu yang belum selesai
@@ -258,9 +260,10 @@ Files from other game versions must not be mixed into this port.
    machine with a local card-reader emulation, so the game does not depend on
    the original cabinet link/AMS hardware or an ALL.Net server.
 4. **Port patching.** The `id5.elf` *inside the port* is patched so the race
-   timer no longer counts down, timer labels are hidden, and the mode-select
-   screen can proceed normally. The patched result is verified with SHA-256.
-   The source dump is never modified.
+   timer no longer counts down, timer labels are hidden, the mode-select screen
+   can proceed normally, and cars accelerate twice as fast from a standstill.
+   The patched result is verified with SHA-256. The source dump is never
+   modified.
 5. **Pre-launch checks.** The launcher inspects existing cards, creates
    `sram.bin` when missing, moves provably unfinished cards to `save-backup`,
    confirms the port patch is intact, and enforces stable loader settings
@@ -274,8 +277,9 @@ Files from other game versions must not be mixed into this port.
 
 - **Safe port building:** the source dump is never modified; only the port
   copy is configured and patched.
-- **Port patch:** the race timer is removed and the mode-select screen is
-  fixed on the port copy of `id5.elf`, verified with SHA-256.
+- **Port patch:** the race timer is removed, the mode-select screen is fixed,
+  and car acceleration is doubled on the port copy of `id5.elf`, verified with
+  SHA-256.
 - **Stable offline mode:** standalone configuration and card-reader emulation
   without the original server/cabinet link.
 - **Cards & saves:** ID-card support, recovery of unfinished cards, save

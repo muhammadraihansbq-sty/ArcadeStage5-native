@@ -32,7 +32,7 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = Path(__file__).resolve().parent
 
-APP_VERSION = "0.3.8"
+APP_VERSION = "0.3.8.1"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(APP_DIR))) / "AS5Launcher"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_PATH = DATA_DIR / "launcher_config.json"
@@ -408,12 +408,26 @@ LEGACY_TIMER_PATCHES = (
 # conditional jump is `jge 0x7f` at file offset 0x378BA3 (VA 0x83C0BA3).
 # Replacing that 2-byte instruction keeps the following `xor ebx,ebx` intact.
 MODESELECT_PATCH = (0x378BA3, bytes.fromhex("7d 7f"), bytes.fromhex("90 90"))
+# Acceleration coefficient table: 16 floats at file offset 0x997B20
+# (VA 0x89DFB20). cMoriCar::execMoriCar at 0x08178C2D uses it as the only
+# per-car multiplier when adding throttle to longitudinal speed. Doubling the
+# table doubles acceleration from a standstill without touching top speed.
+ACCEL_PATCH = (
+    0x997B20,
+    bytes.fromhex("77be7f3f77be7f3f20636e3f39d6753f9a99793fa4707d3f"
+                  "f6287c3fa4707d3faaf1623f9318643fa4707d3f"
+                  "a4707d3fa4707d3fa4707d3f1da7843f2406813f"),
+    bytes.fromhex("77beff3f77beff3f2063ee3f39d6f53f9a99f93fa470fd3f"
+                  "f628fc3fa470fd3faaf1e23f9318e43fa470fd3f"
+                  "a470fd3fa470fd3fa470fd3f1da7044024060140"),
+)
+FINAL_PATCHES = TIMER_PATCHES + (MODESELECT_PATCH, ACCEL_PATCH)
 # 0.3.5/0.3.6 patched one byte too late: 7f 31 at 0x378BA4 became 90 90,
 # turning `jge 7f` into `jge 90` and corrupting the instruction stream.
 BAD_MODESELECT_OFFSET = 0x378BA4
 BAD_MODESELECT_BYTES = bytes.fromhex("90 90")
 BAD_MODESELECT_ORIG = bytes.fromhex("7f 31")
-TIMER_PATCHED_SHA256 = "E7DCFCF37D79832DBBBE6B7F14EC673AD82F823D8E80884668A21BB3A6C7032E"
+TIMER_PATCHED_SHA256 = "F5DD6283C37E70FF802DB70D9C909B948174CF19A615BD583DB700E57F6D09E1"
 TIMER_OLD_OFFSET = 0x4CB8CE
 TIMER_OLD_ORIG = bytes.fromhex("8b 44 24 04 8b 50 4c 31 c0 85 d2 74 08 31 c0 83 fa 01 0f 94 c0 c3")
 TIMER_OLD_PATCH = bytes.fromhex("b8 01 00 00 00 c3")
@@ -514,7 +528,7 @@ def _patch_site_table():
     """
     table = {}
     for offset, orig, patch in (TIMER_PATCHES + LEGACY_TIMER_PATCHES
-                                + (MODESELECT_PATCH,)):
+                                + (MODESELECT_PATCH, ACCEL_PATCH)):
         entry = table.get(offset)
         if entry is None:
             table[offset] = [orig, [patch]]
@@ -583,7 +597,7 @@ def classify_id5_elf(path, known):
 
     if touched and hashlib.sha256(normalized).hexdigest().upper() in known:
         final = all(data[offset:offset + len(patch)] == patch
-                    for offset, orig, patch in TIMER_PATCHES + (MODESELECT_PATCH,))
+                    for offset, orig, patch in FINAL_PATCHES)
         return ("patched" if final else "partial"), digest
     return None, digest
 
@@ -613,7 +627,7 @@ def apply_timer_patch(path):
             raise ValueError("Unexpected bytes at patch offset 0x%X" % offset)
 
     # Apply the final timer + mode-select patches.
-    for offset, orig, patch in TIMER_PATCHES + (MODESELECT_PATCH,):
+    for offset, orig, patch in FINAL_PATCHES:
         if data[offset:offset + len(patch)] == patch:
             continue
         if data[offset:offset + len(orig)] != orig:
@@ -4177,7 +4191,7 @@ class App(tk.Tk):
         if state in ("source", "partial") or legacy:
             apply_timer_patch(elf)
             data = elf.read_bytes()
-            for offset, orig, patch in TIMER_PATCHES + (MODESELECT_PATCH,):
+            for offset, orig, patch in FINAL_PATCHES:
                 if data[offset:offset + len(patch)] != patch:
                     raise ValueError("id5.elf did not keep the display patch")
             return hashlib.sha256(data).hexdigest().upper()
