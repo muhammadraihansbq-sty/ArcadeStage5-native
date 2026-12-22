@@ -32,9 +32,37 @@ if getattr(sys, "frozen", False):
 else:
     APP_DIR = Path(__file__).resolve().parent
 
-APP_VERSION = "0.3.8.2"
-DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(APP_DIR))) / "AS5Launcher"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+APP_VERSION = "0.3.8.3"
+
+
+def _cli_option(name):
+    """Value of --name=value or --name value in this launch's arguments."""
+    argv = sys.argv[1:]
+    prefix = name + "="
+    for index, arg in enumerate(argv):
+        if arg == name:
+            return argv[index + 1] if index + 1 < len(argv) else ""
+        if arg.startswith(prefix):
+            return arg[len(prefix):]
+    return ""
+
+
+CLI_ARGS = sys.argv[1:]
+DATA_ARG = _cli_option("--data")
+GAME_ARG = _cli_option("--game")
+PREPARE_MODE = "--prepare" in CLI_ARGS
+PLAY_MODE = "--play" in CLI_ARGS
+NO_UPDATE_CHECK = "--no-update-check" in CLI_ARGS
+RECOMPLAUNCHER = os.environ.get("RECOMPLAUNCHER") == "1"
+UPDATES_DISABLED = RECOMPLAUNCHER or NO_UPDATE_CHECK
+_DATA_PATH = DATA_ARG or os.environ.get("RECOMPLAUNCHER_DATA", "")
+DATA_MODE = bool(_DATA_PATH)
+DATA_DIR = (Path(_DATA_PATH) if DATA_MODE
+            else Path(os.environ.get("LOCALAPPDATA", str(APP_DIR))) / "AS5Launcher")
+try:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 CONFIG_PATH = DATA_DIR / "launcher_config.json"
 UPDATE_REPO = "muhammadraihansbq-sty/ArcadeStage5-native"
 UPDATE_API_URL = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
@@ -95,21 +123,26 @@ def _normalise_release_assets(assets):
 
 
 def _select_update_asset(assets, version):
-    """Prefer the exact Inno Setup package for this release version."""
+    """Prefer this release's portable Windows zip, then a legacy Setup exe."""
     version = _version_text(version)
-    exact = "AS5Launcher-Port-Setup-%s.exe" % version if version else ""
+    exact_zip = "AS5Launcher-Port-%s-Windows-x64.zip" % version if version else ""
+    exact_setup = "AS5Launcher-Port-Setup-%s.exe" % version if version else ""
 
     def score(asset):
         name = str(asset.get("name", ""))
         lower = name.lower()
-        if exact and lower == exact.lower():
+        if exact_zip and lower == exact_zip.lower():
             return 0
-        if "setup" in lower and lower.endswith(".exe"):
+        if exact_setup and lower == exact_setup.lower():
             return 1
-        if "as5launcher" in lower and lower.endswith(".exe"):
+        if "as5launcher" in lower and lower.endswith(".zip"):
             return 2
-        if lower.endswith(".exe"):
+        if "setup" in lower and lower.endswith(".exe"):
             return 3
+        if "as5launcher" in lower and lower.endswith(".exe"):
+            return 4
+        if lower.endswith(".exe"):
+            return 5
         return 99
 
     usable = [asset for asset in (assets or [])
@@ -257,7 +290,150 @@ def _resolve_linuxloader_dir():
 
 LINUXLOADER_DIR = _resolve_linuxloader_dir()
 LINUXLOADER_PATH = LINUXLOADER_DIR / "runtime" / "linuxloader.exe"
-LINUXLOADER_INI = LINUXLOADER_DIR / "linuxloader.ini"
+INSTALL_LINUXLOADER_INI = LINUXLOADER_DIR / "linuxloader.ini"
+INSTALL_CONTROLS_INI = LINUXLOADER_DIR / "controls.ini"
+# With --data (or RECOMPLAUNCHER_DATA) everything the launcher writes lives in
+# the one data folder, and the loader reads its INI and controls from there.
+LINUXLOADER_INI = (DATA_DIR / "linuxloader.ini") if DATA_MODE else INSTALL_LINUXLOADER_INI
+CONTROLS_INI = (DATA_DIR / "controls.ini") if DATA_MODE else INSTALL_CONTROLS_INI
+
+# The loader reads linuxloader.ini key names case-sensitively (see
+# ll-src/src/loader/config/config.c), so settings RecompLauncher edits use the
+# names it really reads. Only display keys are renamed: their template values
+# are the loader's own defaults, so nothing changes until a player picks one.
+LOADER_KEY_NAMES = {
+    "width": "WIDTH",
+    "height": "HEIGHT",
+    "fullscreen": "FULLSCREEN",
+    "border_enabled": "BORDER_ENABLED",
+    "display_index": "DISPLAY_INDEX",
+    "white_border_percentage": "WHITE_BORDER_PERCENTAGE",
+    "black_border_percentage": "BLACK_BORDER_PERCENTAGE",
+    "keep_aspect_ratio": "KEEP_ASPECT_RATIO",
+    "scaling_filter": "SCALING_FILTER",
+    "hide_cursor": "HIDE_CURSOR",
+    "fps_limiter_enabled": "FPS_LIMITER_ENABLED",
+    "fps_target": "FPS_TARGET",
+    "fps_overlay_enabled": "FPS_OVERLAY_ENABLED",
+    "fps_overlay_position": "FPS_OVERLAY_POSITION",
+}
+
+
+def _seed_ini(target, template):
+    """Copy a template INI, or add its missing keys, without losing values.
+
+    The file may already exist because a setting was written first, so an
+    existing file is merged: sections and keys it lacks are appended, and
+    everything already in it stays as the player left it.
+    """
+    try:
+        if not template.is_file():
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        wanted = template.read_text(
+            encoding="utf-8-sig", errors="replace").splitlines()
+        if not target.exists():
+            target.write_text("\n".join(wanted) + "\n", encoding="utf-8")
+            return
+        lines = target.read_text(
+            encoding="utf-8-sig", errors="replace").splitlines()
+
+        def bounds(name):
+            start = None
+            for index, line in enumerate(lines):
+                text = line.strip()
+                if not (text.startswith("[") and text.endswith("]")):
+                    continue
+                if start is not None:
+                    return start, index
+                if text[1:-1].strip().lower() == name:
+                    start = index
+            return (start, len(lines)) if start is not None else None
+
+        section = ""
+        header = ""
+        changed = False
+        for line in wanted:
+            text = line.strip()
+            if text.startswith("[") and text.endswith("]"):
+                section = text[1:-1].strip().lower()
+                header = text
+                continue
+            if "=" not in text or text.startswith(("#", ";")):
+                continue
+            key = text.partition("=")[0].strip()
+            found = bounds(section)
+            if found is None:
+                lines.extend(["", header or "[%s]" % section, line])
+                changed = True
+                continue
+            start, end = found
+            present = set()
+            for entry in lines[start + 1:end]:
+                if "=" in entry and not entry.strip().startswith(("#", ";")):
+                    present.add(entry.partition("=")[0].strip().lower())
+            if key.lower() in present:
+                continue
+            lines.insert(end, line)
+            changed = True
+        if changed:
+            target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _normalise_loader_keys(path):
+    """Rename the settings keys to the exact names the loader reads."""
+    try:
+        lines = Path(path).read_text(
+            encoding="utf-8-sig", errors="replace").splitlines()
+    except OSError:
+        return
+    section = ""
+    seen = set()
+    for line in lines:
+        text = line.strip()
+        if text.startswith("[") and text.endswith("]"):
+            section = text[1:-1].strip().lower()
+        elif "=" in line and not text.startswith(("#", ";")):
+            seen.add((section, line.partition("=")[0].strip()))
+    changed = False
+    section = ""
+    for index, line in enumerate(lines):
+        text = line.strip()
+        if text.startswith("[") and text.endswith("]"):
+            section = text[1:-1].strip().lower()
+            continue
+        if "=" not in line or text.startswith(("#", ";")):
+            continue
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        wanted = LOADER_KEY_NAMES.get(key.lower())
+        if not wanted or key == wanted:
+            continue
+        if (section, wanted) in seen:
+            continue
+        lines[index] = "%s %s %s" % (wanted, sep.strip(), value.strip())
+        seen.add((section, wanted))
+        changed = True
+    if changed:
+        try:
+            Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        except OSError:
+            pass
+
+
+def seed_data_files():
+    """First-use copies of the loader files under the data folder."""
+    if not DATA_MODE:
+        return
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+    _seed_ini(LINUXLOADER_INI, INSTALL_LINUXLOADER_INI)
+    _seed_ini(CONTROLS_INI, INSTALL_CONTROLS_INI)
+    _normalise_loader_keys(LINUXLOADER_INI)
 
 
 def ensure_gpu_preference():
@@ -648,6 +824,29 @@ def apply_timer_patch(path):
     return hashlib.sha256(data).hexdigest().upper()
 
 
+def ensure_timer_patch(game_dir, cfg):
+    """Apply or complete the display patch (timer + mode select)."""
+    elf = Path(game_dir) / "id5.elf"
+    known = known_id5_hashes(cfg)
+    state, digest = classify_id5_elf(elf, known)
+    try:
+        with open(elf, "rb") as handle:
+            handle.seek(TIMER_OLD_OFFSET)
+            legacy = handle.read(len(TIMER_OLD_PATCH)) == TIMER_OLD_PATCH
+    except OSError:
+        legacy = False
+    if state in ("source", "partial") or legacy:
+        apply_timer_patch(elf)
+        data = elf.read_bytes()
+        for offset, orig, patch in FINAL_PATCHES:
+            if data[offset:offset + len(patch)] != patch:
+                raise ValueError("id5.elf did not keep the display patch")
+        return hashlib.sha256(data).hexdigest().upper()
+    if state == "patched":
+        return digest
+    raise ValueError("id5.elf is not a supported dump or its patch is damaged")
+
+
 def find_dump_root(folder):
     """Accept either the dump root or its single parent folder."""
     base = Path(folder)
@@ -667,6 +866,8 @@ def find_dump_root(folder):
 
 def dump_dir_candidates():
     """Default places where the launcher looks for a game dump."""
+    if DATA_MODE:
+        return (DATA_DIR / "dump", APP_DIR / "dump")
     return (APP_DIR / "dump", DATA_DIR / "dump")
 
 
@@ -696,8 +897,10 @@ def detect_source_dir(current=""):
         root = find_dump_root(current)
         if (root / "id5.elf").exists():
             return str(root)
-    for base in (APP_DIR, DATA_DIR, APP_DIR.parent, APP_DIR.parent.parent,
-                 Path.cwd()):
+    bases = ((APP_DIR, DATA_DIR) if DATA_MODE else
+             (APP_DIR, DATA_DIR, APP_DIR.parent, APP_DIR.parent.parent,
+              Path.cwd()))
+    for base in bases:
         for name in ("dump", "original"):
             cand = base / name
             try:
@@ -715,11 +918,12 @@ def detect_port_dir(current=""):
     """Find a previously built port, otherwise suggest LocalAppData."""
     if current and (Path(current) / "id5.elf").exists():
         return current
-    for cand in (
+    candidates = (DEFAULT_PORT_DIR,) if DATA_MODE else (
         DEFAULT_PORT_DIR,
         APP_DIR / "InitialD5",
         APP_DIR.parent / "InitialD5",
-    ):
+    )
+    for cand in candidates:
         try:
             if (cand / "id5.elf").exists():
                 return str(cand)
@@ -2872,7 +3076,9 @@ class App(tk.Tk):
             self.tk.call("tk", "scaling", 96.0 / 72.0)
         except tk.TclError:
             pass
-        ensure_gpu_preference()
+        if not RECOMPLAUNCHER:
+            ensure_gpu_preference()
+        seed_data_files()
         self.cfg = load_config()
         detected_source = detect_source_dir(self.cfg.get("source_dir", ""))
         detected_port = detect_port_dir(self.cfg.get("game_dir", ""))
@@ -2939,12 +3145,12 @@ class App(tk.Tk):
         if self._source_ready() and self._source_size is None:
             self.after(400, lambda: self._measure_source(
                 self.source_var.get().strip()))
-        if self.cfg.get("update_notify", True):
+        if not UPDATES_DISABLED and self.cfg.get("update_notify", True):
             self.after(1800, self._auto_check_update)
 
     @property
     def controls_ini_path(self):
-        return LINUXLOADER_DIR / "controls.ini"
+        return CONTROLS_INI
 
     def _center(self):
         self.update_idletasks()
@@ -3399,7 +3605,11 @@ class App(tk.Tk):
             self.verify_btn.set(enabled=not busy)
             self.test_btn.set(enabled=(not busy) and self._port_ready())
         if hasattr(self, "update_btn"):
-            if self._available_update:
+            if UPDATES_DISABLED:
+                self.update_btn.set(
+                    text="AUTO-UPDATED" if RECOMPLAUNCHER else "UPDATE OFF",
+                    enabled=not busy)
+            elif self._available_update:
                 self.update_btn.set(
                     text="UPDATE v%s" % self._available_update.get("version", ""),
                     enabled=not busy)
@@ -3523,7 +3733,7 @@ class App(tk.Tk):
     # --- automatic update notification -------------------------------------
     def _auto_check_update(self):
         """Silently check GitHub once at startup; notify only for new releases."""
-        if self._update_auto_checked:
+        if self._update_auto_checked or UPDATES_DISABLED:
             return
         self._update_auto_checked = True
         if (self._building or self._verifying or self._running or
@@ -3585,7 +3795,25 @@ class App(tk.Tk):
         return (self._checking_update or self._downloading_update or
                 self._installing_update)
 
+    def _show_updates_disabled(self):
+        """Explain why this launch never checks for or installs updates."""
+        if RECOMPLAUNCHER:
+            text = "RecompLauncher keeps this up to date."
+            detail = ("Install and update this game from your RecompLauncher "
+                      "library.")
+        else:
+            text = "Update checks are off for this launch."
+            detail = ("Start the launcher without --no-update-check to check "
+                      "GitHub Releases.")
+        self.status.set_ok("UPDATES OFF")
+        self._set_chip("UPDATES OFF", TEXT_MUTED)
+        self._set_headline(text, detail)
+        messagebox.showinfo("UPDATE", text + "\n\n" + detail)
+
     def _check_for_update(self):
+        if UPDATES_DISABLED:
+            self._show_updates_disabled()
+            return
         if (self._building or self._verifying or self._running or
                 self._update_busy()):
             return
@@ -3681,8 +3909,7 @@ class App(tk.Tk):
         if body:
             message += "\nRelease notes:\n%s\n" % body
         message += ("\nDownload and install it now?\n"
-                    "The launcher will close, run the Setup package silently, "
-                    "and reopen.")
+                    "The launcher will close, install the update, and reopen.")
         if messagebox.askyesno("UPDATE AVAILABLE", message):
             self._start_update_download(release)
         else:
@@ -3701,11 +3928,11 @@ class App(tk.Tk):
             self._set_chip("NO PACKAGE", RED)
             self._set_headline(
                 "Update package missing",
-                "This GitHub release does not contain a Setup executable.")
+                "This GitHub release does not contain a portable package.")
             if messagebox.askyesno(
                     "UPDATE PACKAGE MISSING",
                     "Version v%s is available, but its GitHub release does not "
-                    "contain a Setup .exe asset.\n\nOpen the release page in "
+                    "contain an AS5Launcher asset.\n\nOpen the release page in "
                     "your browser?" % version):
                 webbrowser.open_new(release.get("html_url") or UPDATE_RELEASES_URL)
             return
@@ -3786,28 +4013,33 @@ class App(tk.Tk):
             return
         self._apply_update(Path(path))
 
-    def _apply_update(self, installer):
+    def _apply_update(self, package):
         version = _version_text((self._available_update or {}).get("version"))
+        portable = Path(package).suffix.lower() == ".zip"
         self._installing_update = True
         self._set_chip("UPDATING", GOLD)
         self._set_headline(
             "Installing update v%s" % version,
+            "The launcher will close, copy the new files, and reopen."
+            if portable else
             "The launcher will close, run Setup silently, and reopen.")
         self.status.set_installing_update()
         self.tacho.set_value(1.0)
         self._refresh_state()
-        if not self._spawn_update_installer(installer):
+        started = (self._spawn_portable_update(Path(package)) if portable
+                   else self._spawn_update_installer(Path(package)))
+        if not started:
             self._installing_update = False
             self._refresh_state()
             self.status.set_error("UPDATE HELPER FAILED")
             self._set_chip("ERROR", RED)
             self._set_headline(
                 "Update helper failed",
-                "Run the downloaded Setup package manually to finish updating.")
+                "Install the downloaded package manually to finish updating.")
             messagebox.showerror(
                 "UPDATE",
-                "The update was downloaded, but the automatic installer "
-                "could not be started.\n\nRun this file manually:\n%s" % installer)
+                "The update was downloaded, but the automatic install "
+                "could not be started.\n\nRun this file manually:\n%s" % package)
             return
         self.after(300, self._close_for_update)
 
@@ -3824,6 +4056,38 @@ class App(tk.Tk):
                 "$setupArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=\"' + "
                 + _powershell_quote(str(APP_DIR)) + "+ '\"'",
                 "Start-Process -FilePath %s -ArgumentList $setupArgs -Wait" % _powershell_quote(str(installer)),
+                "if (Test-Path -LiteralPath %s) { Start-Process -FilePath %s }" % (
+                    _powershell_quote(str(launcher_path)),
+                    _powershell_quote(str(launcher_path))),
+                "",
+            ])
+            script_path.write_text(script, encoding="utf-8")
+            subprocess.Popen(
+                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                 "-WindowStyle", "Hidden", "-File", str(script_path)],
+                cwd=str(APP_DIR), stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            return True
+        except OSError:
+            return False
+
+    def _spawn_portable_update(self, archive):
+        """Wait for this process to exit, unpack the new build over it, relaunch."""
+        try:
+            UPDATE_DIR.mkdir(parents=True, exist_ok=True)
+            launcher_path = APP_DIR / "AS5Launcher.exe"
+            stage = UPDATE_DIR / "unpacked"
+            script_path = UPDATE_DIR / "apply-update.ps1"
+            script = "\n".join([
+                "$ErrorActionPreference = 'Stop'",
+                "Wait-Process -Id %d -Timeout 60 -ErrorAction SilentlyContinue" % os.getpid(),
+                "Start-Sleep -Milliseconds 750",
+                "$stage = %s" % _powershell_quote(str(stage)),
+                "if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }",
+                "Expand-Archive -LiteralPath %s -DestinationPath $stage -Force" % _powershell_quote(str(archive)),
+                "$exe = Get-ChildItem -LiteralPath $stage -Recurse -Filter 'AS5Launcher.exe' | Select-Object -First 1",
+                "if ($exe) { Copy-Item -Path (Join-Path -Path $exe.DirectoryName -ChildPath '*') -Destination %s -Recurse -Force }" % _powershell_quote(str(APP_DIR)),
                 "if (Test-Path -LiteralPath %s) { Start-Process -FilePath %s }" % (
                     _powershell_quote(str(launcher_path)),
                     _powershell_quote(str(launcher_path))),
@@ -4274,25 +4538,7 @@ class App(tk.Tk):
 
     def _ensure_timer_patch(self, game_dir):
         """Apply or complete the display patch (timer + mode select)."""
-        elf = Path(game_dir) / "id5.elf"
-        known = known_id5_hashes(self.cfg)
-        state, digest = classify_id5_elf(elf, known)
-        try:
-            with open(elf, "rb") as handle:
-                handle.seek(TIMER_OLD_OFFSET)
-                legacy = handle.read(len(TIMER_OLD_PATCH)) == TIMER_OLD_PATCH
-        except OSError:
-            legacy = False
-        if state in ("source", "partial") or legacy:
-            apply_timer_patch(elf)
-            data = elf.read_bytes()
-            for offset, orig, patch in FINAL_PATCHES:
-                if data[offset:offset + len(patch)] != patch:
-                    raise ValueError("id5.elf did not keep the display patch")
-            return hashlib.sha256(data).hexdigest().upper()
-        if state == "patched":
-            return digest
-        raise ValueError("id5.elf is not a supported dump or its patch is damaged")
+        return ensure_timer_patch(game_dir, self.cfg)
 
     @staticmethod
     def _ensure_standalone_seat(game_dir):
@@ -4461,6 +4707,259 @@ class App(tk.Tk):
         self.open_garage()
 
 
+# ---------------------------------------------------------------------------
+# RecompLauncher modes: --prepare (windowless build) and --play (no GUI).
+# ---------------------------------------------------------------------------
+def _output(text):
+    """Write one line to stdout even in the windowed (no console) build."""
+    data = (text + "\n").encode("utf-8", "replace")
+    try:
+        stream = sys.stdout
+        if stream is not None:
+            buffer = getattr(stream, "buffer", None)
+            if buffer is not None:
+                buffer.write(data)
+                buffer.flush()
+            else:
+                stream.write(text + "\n")
+                stream.flush()
+            return
+    except (OSError, ValueError):
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            written = ctypes.c_uint32()
+            ctypes.windll.kernel32.WriteFile(
+                ctypes.windll.kernel32.GetStdHandle(-11), data, len(data),
+                ctypes.byref(written), None)
+        except Exception:
+            pass
+
+
+def _progress(value, text):
+    number = ("%.3f" % value).rstrip("0").rstrip(".")
+    _output("progress %s %s" % (number or "0", text))
+
+
+def read_build_marker(port):
+    try:
+        data = json.loads(
+            (Path(port) / BUILD_MARKER).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_build_marker(port, digest, source):
+    marker = {
+        "format": 1,
+        "app_version": APP_VERSION,
+        "state": "ready",
+        "id5_sha256": digest,
+        "built_at": datetime.now(timezone.utc).isoformat(),
+        "source": str(source),
+    }
+    path = Path(port) / BUILD_MARKER
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(marker, indent=2), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _port_is_current(port, cfg, source=""):
+    """True when this version built the port from this copy and it's intact."""
+    elf = Path(port) / "id5.elf"
+    marker = read_build_marker(port)
+    if not elf.is_file() or marker.get("app_version") != APP_VERSION:
+        return False
+    if marker.get("state") != "ready":
+        return False
+    if source:
+        kept = str(marker.get("source") or "")
+        if os.path.normcase(os.path.abspath(kept)) != os.path.normcase(
+                os.path.abspath(source)):
+            return False
+    state, digest = classify_id5_elf(elf, known_id5_hashes(cfg))
+    return (state == "patched" and
+            digest.upper() == str(marker.get("id5_sha256") or "").upper())
+
+
+def _touch_done(port):
+    """Rewrite the done files' timestamps for a run that had nothing to do."""
+    for path in (Path(port) / "id5.elf", Path(port) / BUILD_MARKER):
+        try:
+            os.utime(path, None)
+        except OSError:
+            pass
+
+
+def prepare_port(source_text):
+    """--prepare: build or refresh the port, printing progress lines.
+
+    Returns the process exit code. Nothing is drawn: no Tk window is made.
+    """
+    seed_data_files()
+    cfg = load_config()
+    port = Path(DEFAULT_PORT_DIR)
+    known = known_id5_hashes(cfg)
+    source = ""
+    digest = ""
+    if source_text:
+        root = find_dump_root(source_text)
+        elf = root / "id5.elf"
+        if not elf.is_file():
+            _output("wrong-input game That folder has no id5.elf. Pick the dump "
+                    "root, the folder that directly contains id5.elf.")
+            return 1
+        missing = [name for name in REQUIRED if not (root / name).exists()]
+        if missing:
+            _output("wrong-input game That folder is missing %s. Pick the "
+                    "complete dump root." % ", ".join(missing))
+            return 1
+        source = str(root)
+        digest = sha256_of(elf)
+        if digest not in known:
+            _output("wrong-input game This id5.elf is not a supported Initial D "
+                    "Arcade Stage 5 EXP 2.0 dump (SHA-256 %s)." % digest)
+            return 1
+
+    if _port_is_current(port, cfg, source):
+        _touch_done(port)
+        _progress(1, "Already built")
+        return 0
+
+    if not source and not (port / "id5.elf").is_file():
+        _output("No copy of the game was kept in %s." % port)
+        _output("Pick your Initial D Arcade Stage 5 EXP 2.0 dump folder again.")
+        return 1
+
+    # A run cut short leaves an old marker behind: drop it first so it never
+    # looks finished, and clear half-written files.
+    try:
+        (port / BUILD_MARKER).unlink()
+    except OSError:
+        pass
+    for leftover in port.glob("*.tmp"):
+        try:
+            leftover.unlink()
+        except OSError:
+            pass
+
+    try:
+        if source:
+            _progress(0.02, "Reading your dump")
+            files, total = scan_tree(source)
+            free = free_space(port)
+            if free < total:
+                _output("Not enough free space: the port needs about %s and "
+                        "only %s is free." % (human_size(total), human_size(free)))
+                _output("Free some space, then run Set Up again.")
+                return 1
+            _progress(0.05, "Copying game files")
+            port.mkdir(parents=True, exist_ok=True)
+            copied = 0
+            last = 0.0
+            for src_path in files:
+                rel = src_path.relative_to(source)
+                dst_path = port / rel
+                # Dump saves and cards never replace the player's own.
+                if (rel.name.lower().endswith(".crd")
+                        or rel.name in ("sram.bin", "eeprom.bin")):
+                    copied += src_path.stat().st_size
+                    continue
+                size = src_path.stat().st_size
+                # id5.elf is always rewritten: the port's copy is patched, and
+                # the patch keeps the file's size.
+                if (rel.name != "id5.elf" and dst_path.is_file()
+                        and dst_path.stat().st_size == size):
+                    copied += size
+                else:
+                    dst_path.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src_path, dst_path)
+                    copied += size
+                now = time.monotonic()
+                if now - last > 0.5:
+                    last = now
+                    _progress(0.05 + 0.65 * (copied / float(total or 1)),
+                              "Copying %s" % src_path.name)
+            _progress(0.72, "Applying the offline settings")
+            App._ensure_standalone_seat(port)
+            sram = port / "sram.bin"
+            if not sram.exists():
+                sram.write_bytes(b"\x00" * SRAM_SIZE)
+            state, _ = classify_id5_elf(port / "id5.elf", {digest})
+            if state is None:
+                _output("The copied id5.elf does not match your dump. Try again "
+                        "on a local disk.")
+                return 1
+        else:
+            _progress(0.5, "Checking the kept copy")
+            App._ensure_standalone_seat(port)
+
+        _progress(0.85, "Patching id5.elf")
+        patched = ensure_timer_patch(port, cfg)
+        if sha256_of(port / "id5.elf") != patched:
+            _output("The patched id5.elf could not be verified. Run Set Up again.")
+            return 1
+        write_build_marker(port, patched, source or "(kept copy)")
+        _progress(0.98, "Saving the build marker")
+    except (OSError, ValueError) as exc:
+        _output("Set up failed: %s" % (exc or exc.__class__.__name__))
+        _output("Run Set Up again; if it keeps failing, send this log to the "
+                "developer.")
+        return 1
+    _progress(1, "Port ready")
+    return 0
+
+
+def play_port():
+    """--play: start the game with no launcher window."""
+    seed_data_files()
+    cfg = load_config()
+    port = Path(DEFAULT_PORT_DIR)
+    if not (port / "id5.elf").is_file():
+        code = prepare_port("")
+        if code != 0 or not (port / "id5.elf").is_file():
+            return code or 1
+
+    # A half-written card makes the loader crash at boot.
+    quarantine_invalid_cards(port)
+    try:
+        sram = port / "sram.bin"
+        if not sram.exists():
+            sram.write_bytes(b"\x00" * SRAM_SIZE)
+    except OSError:
+        pass
+    try:
+        ensure_timer_patch(port, cfg)
+    except (OSError, ValueError) as exc:
+        _output("The display patch failed: %s" % exc)
+        return 1
+
+    App._ensure_standalone_seat(port)
+    App._ensure_stable_loader_config()
+    loader = LINUXLOADER_PATH if LINUXLOADER_PATH.exists() else LOADER_PATH
+    if not loader.exists():
+        _output("Linux Loader is missing from this install. Reinstall the game "
+                "from RecompLauncher.")
+        return 1
+    cmd = [
+        str(loader), str(port / "id5.elf"),
+        "-g", str(port),
+        "-c", str(LINUXLOADER_INI),
+        "-o", str(CONTROLS_INI),
+    ]
+    try:
+        return subprocess.call(cmd, cwd=str(loader.parent))
+    except OSError as exc:
+        _output("Could not start the game: %s" % exc)
+        return 1
+
+
 if __name__ == "__main__":
+    if PREPARE_MODE:
+        sys.exit(prepare_port(GAME_ARG))
+    if PLAY_MODE:
+        sys.exit(play_port())
     enable_dpi_awareness()
     App().mainloop()
