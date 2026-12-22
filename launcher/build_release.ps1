@@ -1,5 +1,6 @@
-# Build the distributable launcher: PyInstaller EXE and the portable ZIP
-# RecompLauncher installs (portable files only, never a setup executable).
+# Build the distributable launcher: PyInstaller EXE, the portable ZIP
+# RecompLauncher installs, and the Inno Setup installer kept for manual
+# installs (only the portable ZIP goes to the RecompLauncher release).
 $ErrorActionPreference = "Stop"
 
 $LauncherDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -9,6 +10,11 @@ $PortableName = "AS5Launcher-Port-$Version-Windows-x64"
 $ReleaseDir = Join-Path $Root "release"
 $PortableDir = Join-Path $ReleaseDir $PortableName
 $PortableZip = Join-Path $ReleaseDir "$PortableName.zip"
+$Iscc = "C:\Program Files\Inno Setup 7\ISCC.exe"
+
+if (-not (Test-Path $Iscc)) {
+    throw "Inno Setup 7 not found at $Iscc"
+}
 
 Push-Location $LauncherDir
 try {
@@ -42,7 +48,16 @@ try {
         ($PortableZip -replace '\.zip$', '') $ReleaseDir $PortableName
     if ($LASTEXITCODE -ne 0) { throw "ZIP creation failed" }
 
+    Write-Host "== Inno Setup installer =="
+    & $Iscc (Join-Path $LauncherDir "setup.iss")
+    if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+    $Installer = Join-Path $LauncherDir "installer\AS5Launcher-Port-Setup-$Version.exe"
+    Copy-Item $Installer $ReleaseDir
+
     Write-Host "== Checksums =="
+    # Only the portable ZIP is published to RecompLauncher releases; the
+    # installer stays in release/ for manual installs.
     $files = @($PortableZip)
     $lines = foreach ($file in $files) {
         $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
