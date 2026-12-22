@@ -1,0 +1,161 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "muhammadraihansbq-sty/ArcadeStage5-native",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Initial D Arcade Stage 5 EXP 2.0 dump folder (SBTS / DVP-0084).",
+      "help": "Pick the dump root: the folder that directly contains id5.elf, data, lib, initialD.ini and renderer.ini.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "id5.elf" }
+    }
+  ],
+  "start": {
+    "program": ["AS5Launcher.exe"],
+    "args": ["--play", "--no-update-check", "--data={data}"]
+  },
+  "prepare": {
+    "program": ["AS5Launcher.exe"],
+    "args": ["--prepare", "--game={input:game}", "--data={data}"],
+    "label": "Building the playable port from your dump",
+    "done": ["{data}/InitialD5/id5.elf", "{data}/InitialD5/.as5-port.json"],
+    "keeps_copy": true
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/linuxloader.ini" }],
+      "ensure": {
+        "Display/FULLSCREEN": "false",
+        "Display/WIDTH": "AUTO",
+        "Display/HEIGHT": "AUTO",
+        "Display/KEEP_ASPECT_RATIO": "true",
+        "Display/SCALING_FILTER": "LINEAR",
+        "Display/FPS_LIMITER_ENABLED": "true",
+        "Display/FPS_TARGET": "60.0",
+        "Display/FPS_OVERLAY_ENABLED": "false"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "group": "Display",
+      "help": "Fullscreen fills your screen. Windowed uses the Window size below.",
+      "choices": [
+        { "label": "Fullscreen", "set": { "Display/FULLSCREEN": "true" } },
+        { "label": "Windowed", "set": { "Display/FULLSCREEN": "false" } }
+      ],
+      "defaults": { "Display/FULLSCREEN": "false" }
+    },
+    {
+      "id": "window_size",
+      "label": "Window size",
+      "group": "Display",
+      "help": "The window size in Windowed mode. Automatic fits your screen.",
+      "choices": [
+        { "label": "Automatic", "set": { "Display/WIDTH": "AUTO", "Display/HEIGHT": "AUTO" } },
+        { "label": "1280 x 720", "set": { "Display/WIDTH": "1280", "Display/HEIGHT": "720" } },
+        { "label": "1600 x 900", "set": { "Display/WIDTH": "1600", "Display/HEIGHT": "900" } },
+        { "label": "1920 x 1080", "set": { "Display/WIDTH": "1920", "Display/HEIGHT": "1080" } },
+        { "label": "2560 x 1440", "set": { "Display/WIDTH": "2560", "Display/HEIGHT": "1440" } }
+      ],
+      "defaults": { "Display/WIDTH": "AUTO", "Display/HEIGHT": "AUTO", "Display/FULLSCREEN": "false" },
+      "when": { "Display/FULLSCREEN": "false" }
+    },
+    {
+      "id": "aspect",
+      "label": "Keep aspect ratio",
+      "group": "Display",
+      "help": "Keeps the arcade picture's shape instead of stretching it to the window.",
+      "choices": [
+        { "label": "On", "set": { "Display/KEEP_ASPECT_RATIO": "true" } },
+        { "label": "Off", "set": { "Display/KEEP_ASPECT_RATIO": "false" } }
+      ],
+      "defaults": { "Display/KEEP_ASPECT_RATIO": "true" }
+    },
+    {
+      "id": "filter",
+      "label": "Scaling filter",
+      "group": "Display",
+      "help": "Linear smooths the picture when it's scaled. Nearest keeps hard pixel edges.",
+      "choices": [
+        { "label": "Smooth", "set": { "Display/SCALING_FILTER": "LINEAR" } },
+        { "label": "Sharp pixels", "set": { "Display/SCALING_FILTER": "NEAREST" } }
+      ],
+      "defaults": { "Display/SCALING_FILTER": "LINEAR" }
+    },
+    {
+      "id": "fps_limit",
+      "label": "Frame rate limit",
+      "group": "Performance",
+      "help": "Holds the game at its own 60 FPS. Turn it off only if you use a GPU driver's limiter.",
+      "choices": [
+        { "label": "On", "set": { "Display/FPS_LIMITER_ENABLED": "true" } },
+        { "label": "Off", "set": { "Display/FPS_LIMITER_ENABLED": "false" } }
+      ],
+      "defaults": { "Display/FPS_LIMITER_ENABLED": "true" }
+    },
+    {
+      "id": "fps_target",
+      "label": "Frame rate target",
+      "group": "Performance",
+      "help": "The limit used when the frame rate limit is on. The game was made for 60.",
+      "slider": {
+        "key": "Display/FPS_TARGET",
+        "min": 30,
+        "max": 144,
+        "step": 1,
+        "format": "%.1f"
+      },
+      "defaults": { "Display/FPS_TARGET": "60.0" },
+      "when": { "Display/FPS_LIMITER_ENABLED": "true" }
+    },
+    {
+      "id": "fps_overlay",
+      "label": "Show FPS",
+      "group": "Performance",
+      "help": "Shows the frame rate on screen while you play.",
+      "choices": [
+        { "label": "Off", "set": { "Display/FPS_OVERLAY_ENABLED": "false" } },
+        { "label": "On", "set": { "Display/FPS_OVERLAY_ENABLED": "true" } }
+      ],
+      "defaults": { "Display/FPS_OVERLAY_ENABLED": "false" }
+    }
+  ],
+  "folders": {
+    "saves": [{ "path": "{data}/InitialD5" }]
+  },
+  "saves": [
+    "{data}/InitialD5/InidCrd*.crd",
+    "{data}/InitialD5/sram.bin",
+    "{data}/InitialD5/eeprom.bin",
+    "{data}/InitialD5/save-backup"
+  ],
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Save files",
+      "help": "Your ID cards, sram.bin and the backup of unfinished cards.",
+      "open": "saves"
+    }
+  ],
+  "system": {
+    "windows": { "version": "10" },
+    "minimum": {
+      "os": "Windows 10 or 11, 64-bit",
+      "cpu": "A modern 64-bit CPU capable of running the 32-bit loader/game",
+      "gpu": "A GPU with DirectX/OpenGL support",
+      "ram": "4 GB",
+      "storage": "4–6 GB for the dump, 8–12 GB total with the port copy"
+    },
+    "recommended": {
+      "gpu": "NVIDIA GPU",
+      "ram": "8 GB"
+    },
+    "notes": "Keyboard required for the default controls; a gamepad is optional. Internet is only needed for the UPDATE button. No administrator rights are needed."
+  }
+}
