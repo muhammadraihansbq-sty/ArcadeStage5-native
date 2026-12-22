@@ -8,6 +8,11 @@ folder port, lalu menjalankan game melalui Linux Loader.
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
+Dengan RecompLauncher: pasang game dari launcher tersebut, lalu pilih folder
+dump Initial D Arcade Stage 5 EXP 2.0 milikmu saat diminta. RecompLauncher
+membangun port dan memperbaruinya otomatis. Tanpa RecompLauncher, ekstrak ZIP
+portable dan jalankan `AS5Launcher.exe` seperti biasa.
+
 Panduan lengkap berbahasa Inggris/Indonesia tersedia di:
 
 - [`launcher/README_PORT.md`](launcher/README_PORT.md) — panduan utama: build
@@ -117,8 +122,9 @@ Secara garis besar alurnya seperti ini:
   `C`/`5` untuk koin, `Enter` untuk start/konfirmasi, `Backspace` untuk
   back/service, `V` view, `M` musik, `F7` kartu, `B` MenuBack.
 - **Update launcher:** mulai versi 0.3.8, tombol **UPDATE** memeriksa GitHub
-  Releases, meminta konfirmasi, mengunduh Setup, memasangnya secara silent,
-  lalu membuka kembali launcher baru.
+  Releases, meminta konfirmasi, mengunduh paket portable, memasangnya, lalu
+  membuka kembali launcher baru. Di bawah RecompLauncher, RecompLauncher yang
+  menangani update.
 
 ### Batasan yang diketahui
 
@@ -153,16 +159,14 @@ Secara garis besar alurnya seperti ini:
 
 File yang sengaja **tidak** dimasukkan ke Git: dump game asli, salinan ELF,
 log/screenshot, cache build, binary runtime pihak ketiga, dan artefak rilis.
-Artefak rilis (`AS5Launcher-Port-<versi>.zip` dan
-`AS5Launcher-Port-Setup-<versi>.exe`) diterbitkan sebagai asset GitHub
-Release.
+Artefak rilis (`AS5Launcher-Port-<versi>-Windows-x64.zip`) diterbitkan sebagai
+asset GitHub Release. Paketnya portable: tidak ada installer.
 
 ### Build dari source (untuk maintainer)
 
 Prasyarat build distribusi:
 
 - Python 3 dengan PyInstaller;
-- Inno Setup 7 untuk membangun installer;
 - PowerShell untuk menjalankan script rilis;
 - folder `linuxloader/runtime/` tersedia secara lokal saat menjalankan
   `launcher/build_release.ps1` (binary runtime tidak di-commit di repository
@@ -175,12 +179,14 @@ python -m py_compile launcher\launcher.py
 powershell -ExecutionPolicy Bypass -File launcher\build_release.ps1
 ```
 
-Script build akan membuat EXE launcher, ZIP portable, Inno Setup installer,
-dan `SHA256SUMS.txt` di folder `release/`.
+Script build akan membuat EXE launcher, ZIP portable
+(`AS5Launcher-Port-<versi>-Windows-x64.zip`), dan `SHA256SUMS.txt` di folder
+`release/`.
 
 Untuk mengaktifkan tombol **UPDATE** bagi pengguna, publish GitHub Release
-dengan tag versi (mis. `v0.3.8`) dan lampirkan
-`AS5Launcher-Port-Setup-<versi>.exe` sebagai asset.
+dengan tag versi (mis. `v0.3.8.3`) dan lampirkan ZIP portable tersebut sebagai
+asset. Jangan lampirkan installer/setup: RecompLauncher hanya menerima file
+portable.
 
 ### Lisensi dan catatan
 
@@ -293,8 +299,9 @@ Files from other game versions must not be mixed into this port.
   left and `L` right, `U`/`D` gears, `C`/`5` coin, `Enter` start/confirm,
   `Backspace` back/service, `V` view, `M` music, `F7` card, `B` MenuBack.
 - **Launcher updates:** from version 0.3.8, the **UPDATE** button checks
-  GitHub Releases, asks for confirmation, downloads Setup, installs it
-  silently, and reopens the updated launcher.
+  GitHub Releases, asks for confirmation, downloads the portable package,
+  installs it, and reopens the updated launcher. Under RecompLauncher,
+  RecompLauncher handles updates instead.
 
 ### Known limitations
 
@@ -328,16 +335,15 @@ Files from other game versions must not be mixed into this port.
 
 Intentionally excluded from Git: the original game dump, ELF copies,
 logs/screenshots, build caches, third-party runtime binaries, and release
-artifacts. Release artifacts (`AS5Launcher-Port-<version>.zip` and
-`AS5Launcher-Port-Setup-<version>.exe`) are published as GitHub Release
-assets.
+artifacts. Release artifacts (`AS5Launcher-Port-<version>-Windows-x64.zip`)
+are published as GitHub Release assets. The package is portable: there is no
+installer.
 
 ### Building from source (maintainers)
 
 Distribution build requirements:
 
 - Python 3 with PyInstaller;
-- Inno Setup 7 for the installer;
 - PowerShell to run the release script;
 - a local `linuxloader/runtime/` folder when running
   `launcher/build_release.ps1` (runtime binaries are not committed to this
@@ -350,12 +356,13 @@ python -m py_compile launcher\launcher.py
 powershell -ExecutionPolicy Bypass -File launcher\build_release.ps1
 ```
 
-The build script produces the launcher EXE, portable ZIP, Inno Setup
-installer, and `SHA256SUMS.txt` under `release/`.
+The build script produces the launcher EXE, the portable ZIP
+(`AS5Launcher-Port-<version>-Windows-x64.zip`), and `SHA256SUMS.txt` under
+`release/`.
 
 To enable the **UPDATE** button for users, publish a GitHub Release with the
-version tag (e.g. `v0.3.8`) and attach
-`AS5Launcher-Port-Setup-<version>.exe` as an asset.
+version tag (e.g. `v0.3.8.3`) and attach that portable ZIP as an asset. Don't
+attach an installer/setup: RecompLauncher only accepts portable files.
 
 ### Licence and notes
 

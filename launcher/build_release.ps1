@@ -1,18 +1,14 @@
-# Build the distributable launcher: PyInstaller EXE, portable ZIP, Inno Setup installer.
+# Build the distributable launcher: PyInstaller EXE and the portable ZIP
+# RecompLauncher installs (portable files only, never a setup executable).
 $ErrorActionPreference = "Stop"
 
 $LauncherDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Root = Split-Path -Parent $LauncherDir
-$Version = "0.3.8.2"
-$PortableName = "AS5Launcher-Port-$Version"
+$Version = "0.3.8.3"
+$PortableName = "AS5Launcher-Port-$Version-Windows-x64"
 $ReleaseDir = Join-Path $Root "release"
 $PortableDir = Join-Path $ReleaseDir $PortableName
 $PortableZip = Join-Path $ReleaseDir "$PortableName.zip"
-$Iscc = "C:\Program Files\Inno Setup 7\ISCC.exe"
-
-if (-not (Test-Path $Iscc)) {
-    throw "Inno Setup 7 not found at $Iscc"
-}
 
 Push-Location $LauncherDir
 try {
@@ -27,6 +23,7 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $PortableDir "dump") | Out-Null
 
     Copy-Item (Join-Path $LauncherDir "dist\AS5Launcher.exe") $PortableDir
+    Copy-Item (Join-Path $Root "recomplauncher.json") $PortableDir
     Copy-Item (Join-Path $LauncherDir "README_PORT.md") $PortableDir
     Copy-Item (Join-Path $LauncherDir "dump-README.txt") `
         (Join-Path $PortableDir "dump\README-DUMP.txt")
@@ -45,15 +42,8 @@ try {
         ($PortableZip -replace '\.zip$', '') $ReleaseDir $PortableName
     if ($LASTEXITCODE -ne 0) { throw "ZIP creation failed" }
 
-    Write-Host "== Inno Setup installer =="
-    & $Iscc (Join-Path $LauncherDir "setup.iss")
-    if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-
-    $Installer = Join-Path $LauncherDir "installer\AS5Launcher-Port-Setup-$Version.exe"
-    Copy-Item $Installer $ReleaseDir
-
     Write-Host "== Checksums =="
-    $files = @($PortableZip, (Join-Path $ReleaseDir "AS5Launcher-Port-Setup-$Version.exe"))
+    $files = @($PortableZip)
     $lines = foreach ($file in $files) {
         $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
         "{0}  {1}" -f $hash, (Split-Path -Leaf $file)

@@ -26,8 +26,8 @@ with **SOURCE DUMP → BROWSE**.
 >    balapan sampai banner **GAME OVER** dan kartu keluar. Kartu yang valid
 >    akan otomatis dimuat pada sesi berikutnya.
 > 8. Untuk memperbarui launcher, klik **UPDATE**. Jika ada versi baru di
->    GitHub Releases, launcher akan meminta konfirmasi, mengunduh Setup,
->    memasangnya, lalu membuka lagi launcher versi baru.
+>    GitHub Releases, launcher akan meminta konfirmasi, mengunduh paket
+>    portable, memasangnya, lalu membuka lagi launcher versi baru.
 >
 > Free space yang dibutuhkan kurang lebih sama dengan ukuran dump asli.
 > File game asli tidak akan diubah. Save hanya disimpan di folder port.
@@ -98,14 +98,20 @@ GitHub Releases for
 [`muhammadraihansbq-sty/ArcadeStage5-native`](https://github.com/muhammadraihansbq-sty/ArcadeStage5-native/releases).
 If a newer version is published, it shows the version/release notes and asks
 for confirmation. After you confirm, it downloads the matching
-`AS5Launcher-Port-Setup-<version>.exe`, verifies the published size/SHA-256
-when available, closes the launcher, runs Setup silently, and reopens the
-updated launcher.
+`AS5Launcher-Port-<version>-Windows-x64.zip` (or a legacy Setup `.exe`),
+verifies the published size/SHA-256 when available, closes the launcher,
+copies the new files over it, and reopens the updated launcher.
 
 Updating only replaces the launcher package. Your original dump, built port,
 configuration, and saves are not removed. An internet connection is required
 for the check and download. If the button says there is no release yet, the
 repository has no published GitHub release for the launcher to install.
+
+When the launcher runs under **RecompLauncher** (`RECOMPLAUNCHER=1`), it never
+checks for, downloads or installs updates itself: RecompLauncher keeps it up
+to date. The UPDATE button then says so instead. RecompLauncher also passes a
+data folder, so the loader configuration, the built port and the launcher
+settings live together under that one folder.
 
 ## ID card and saves
 
@@ -354,6 +360,7 @@ English/Export dump.
 
 ```
 AS5Launcher.exe              PC launcher / port builder
+recomplauncher.json          RecompLauncher setup, settings and saves
 Play_ID5.bat                 Fallback launcher for an existing port
 README_PORT.md               This file
 dump\README-DUMP.txt         Empty folder note for your original dump
@@ -514,10 +521,15 @@ Klik **UPDATE** di grup UTILITIES (atau tekan `F6`) kapan saja untuk
 memeriksa langsung. Launcher memeriksa GitHub Releases milik
 `muhammadraihansbq-sty/ArcadeStage5-native`. Jika tersedia versi yang lebih
 baru, launcher menampilkan versi dan catatan rilis, lalu meminta konfirmasi.
-Setelah dikonfirmasi, launcher mengunduh `AS5Launcher-Port-Setup-<versi>.exe`,
-menutup dirinya, menjalankan Setup secara diam-diam, dan membuka kembali
-launcher versi baru. Dump asli, folder port, konfigurasi, dan save tidak
-dihapus. Tombol ini membutuhkan koneksi internet.
+Setelah dikonfirmasi, launcher mengunduh
+`AS5Launcher-Port-<versi>-Windows-x64.zip` (atau Setup `.exe` versi lama),
+menutup dirinya, menyalin file baru, dan membuka kembali launcher versi baru.
+Dump asli, folder port, konfigurasi, dan save tidak dihapus. Tombol ini
+membutuhkan koneksi internet.
+
+Saat launcher berjalan di bawah **RecompLauncher** (`RECOMPLAUNCHER=1`),
+launcher tidak pernah memeriksa, mengunduh, atau memasang update sendiri:
+RecompLauncher yang memperbaruinya. Tombol UPDATE menampilkan keterangan itu.
 
 ### Masalah umum
 
