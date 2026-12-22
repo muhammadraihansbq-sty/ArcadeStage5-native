@@ -6,6 +6,8 @@ launcher Windows yang menyalin dump game asli milik pengguna ke folder port,
 menerapkan konfigurasi offline yang stabil, menambal salinan `id5.elf` pada
 folder port, lalu menjalankan game melalui Linux Loader.
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 Panduan lengkap berbahasa Inggris/Indonesia tersedia di:
 
 - [`launcher/README_PORT.md`](launcher/README_PORT.md) — panduan utama: build
